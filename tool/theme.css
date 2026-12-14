@@ -1,0 +1,37 @@
+/* ==========================================================
+   THEME — every colour used by CSS lives here as a variable.
+   Change a value and every place that uses it updates.
+   Colours drawn on <canvas>/SVG by JavaScript live in
+   frontend/config.js (COLORS) — keep the two in sync.
+   Loaded before style.css.
+   ========================================================== */
+
+:root {
+    /* ---- Brand / chrome ---- */
+    --color-bg-page:          #f4f8fb;
+    --color-bg-tab:           #edf0f5;  /* nav-tabs pill track */
+    --color-accent-blue:      #7AAEC8;
+    --color-accent-blue-dark: #305674;  /* active tab / active selector option */
+    --color-navy-text:        #223043;  /* headings, primary dark text */
+
+    /* ---- Panels ---- */
+    --panel-bg:               #fcfbf8;
+    --panel-border:           #dfe6ee;
+    --panel-shadow:           rgba(34, 48, 67, 0.28);
+    --viewer-bg:              #f7f8fa;
+    --selector-section-bg:    #ffffff;
+    --selector-section-border:#e4ebf3;
+
+    /* ---- Status triad (good / warning / bad) ---- */
+    --status-good:    #9bc18d;
+    --status-warning: #dca77d;
+    --status-bad:     #9e000c;
+
+    /* ---- Text / neutrals ---- */
+    --text-muted:     #4a5a6e;
+    --text-faint:     #7d8ea3;
+    --text-meta:      #6b7280;
+    --border-light:   #e6edf5;
+    --border-input:   #d0dae6;
+    --seg-track-bg:   #e8ecf1;   /* track behind option buttons (Coatings, etc.) */
+}

@@ -1,0 +1,1582 @@
+/* ==========================================================
+   Application layout & components. Colours come from theme.css.
+   ========================================================== */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { height: 100%; max-width: 100%; overflow: hidden; }
+
+body {
+    font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'Trebuchet MS', sans-serif;
+    background: #000;
+    padding: 12px;
+    color: #333;
+}
+
+/* Form controls and SVG text don't inherit the page font by default. */
+button, input, select, textarea, svg text, svg tspan { font-family: inherit; }
+
+.container {
+    position: relative;               /* anchors .project-title */
+    width: 100%;
+    height: 100%;
+    background: var(--color-bg-page);
+    padding: 14px 4px 16px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px;
+    overflow: hidden;
+}
+
+/* Vertical project label, bottom-left of every tab */
+.project-title {
+    position: absolute; left: 0; top: 0; bottom: 16px;
+    width: clamp(10px, 8vw, 200px);
+    display: flex; justify-content: flex-end; align-items: flex-end;
+    pointer-events: none; z-index: 1;
+}
+.project-title span {
+    writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap;
+    font-weight: 700; font-size: clamp(22px, 3vw, 44px);
+    color: var(--color-navy-text);
+}
+
+/* ---- Header ---- */
+.top-header {
+    display: flex; align-items: stretch; gap: 8px;
+    margin: 0 clamp(10px, 8vw, 200px);
+}
+.nav-logo-box {
+    display: flex; align-items: center; justify-content: center;
+    padding: 6px clamp(10px, 1vw, 20px);
+    background: #fff; border: 1px solid var(--panel-border);
+    box-shadow: 0 2px 8px rgba(34, 48, 67, 0.06);
+    min-height: clamp(36px, 5vh, 54px);
+}
+.nav-logo { max-height: clamp(22px, 3vh, 34px); max-width: clamp(100px, 8.3vw, 160px); object-fit: contain; }
+.top-nav { display: flex; align-items: center; flex: 1; }
+.nav-tabs {
+    display: flex; gap: 6px; justify-content: center; align-items: center;
+    background: var(--color-bg-tab); border: 1px solid rgba(34, 48, 67, 0.08);
+    border-radius: 8px; padding: 3px 8px; align-self: stretch; width: 100%;
+    box-shadow: inset 0 2px 4px rgba(36, 52, 71, 0.08);
+}
+.nav-tab {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(13px, 1.2vw, 20px); font-weight: 700; letter-spacing: .4px;
+    text-transform: uppercase; white-space: nowrap;
+    border: none; background: transparent; color: var(--text-faint);
+    cursor: pointer; border-radius: 6px; transition: all .2s ease;
+    padding: clamp(8px, 1.5vh, 16px) clamp(6px, 1vw, 20px);
+}
+.nav-tab:hover { color: var(--text-muted); background: rgba(255,255,255,.7); }
+.nav-tab.active {
+    background: var(--color-accent-blue-dark); color: #fff;
+    box-shadow: 0 3px 0 #1c3346, 0 5px 8px rgba(34, 48, 67, .4);
+    transform: translateY(-1px);
+}
+
+.status-pill {
+    align-self: center; padding: 6px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; white-space: nowrap;
+    background: #e8ecf1; color: var(--text-muted);
+}
+.status-pill.ok    { background: var(--status-good);    color: #1f3b17; }
+.status-pill.empty { background: var(--status-warning); color: #4a2d10; }
+.status-pill.error { background: var(--status-bad);     color: #fff; }
+
+/* ---- Tab panels ---- */
+.tab-panel { display: none; min-height: 0; overflow: hidden; grid-row: 2; }
+.tab-panel.active { display: flex; flex-direction: column; gap: 12px; }
+
+.explorer-layout, .compare-layout {
+    flex: 1; min-height: 0; display: grid; gap: 12px;
+    margin: 0 clamp(10px, 8vw, 200px);
+}
+.explorer-layout { grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr) minmax(260px, 1.3fr); }
+.compare-layout  { grid-template-columns: 1fr 1fr; }
+
+/* ---- Panels ---- */
+.panel {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--panel-bg); border: 1px solid var(--panel-border);
+    border-radius: 8px; box-shadow: 0 2px 10px rgba(34, 48, 67, .08);
+    overflow: hidden;
+}
+.panel-title {
+    padding: 10px 14px; font-size: 16px; letter-spacing: .5px; text-transform: uppercase;
+    color: var(--color-navy-text); border-bottom: 1px solid var(--border-light);
+}
+.panel-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
+.empty-note { color: var(--text-faint); font-size: 14px; line-height: 1.5; }
+code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+
+/* ---- Selectors (Design Variables) ---- */
+.selector-group { margin-bottom: 16px; }
+.selector-label { font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-meta); margin-bottom: 6px; }
+.selector-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.selector-option {
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 14px;
+    background: var(--selector-section-bg); color: var(--color-navy-text);
+    border: 1px solid var(--border-input); transition: all .15s ease;
+}
+.selector-option:hover { border-color: var(--color-accent-blue-dark); }
+.selector-option.active {
+    background: var(--color-accent-blue-dark); border-color: var(--color-accent-blue-dark);
+    color: #fff; box-shadow: 0 2px 0 #1c3346;
+}
+
+/* ---- 3D viewer ---- */
+.viewer-body { position: relative; padding: 0; background: var(--viewer-bg); }
+.viewer-body canvas { width: 100%; height: 100%; display: block; }
+.viewer-empty { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; text-align: center; }
+.viewer-body.has-model .viewer-empty { display: none; }
+
+/* ---- Results ---- */
+.metric-row { display: flex; gap: 12px; margin-bottom: 12px; }
+.metric { flex: 1; background: #fff; border: 1px solid var(--border-light); border-radius: 8px; padding: 10px 12px; }
+.metric-value { display: block; font-size: 28px; font-weight: 700; color: var(--color-navy-text); }
+.metric-label { font-size: 12px; color: var(--text-meta); text-transform: uppercase; letter-spacing: .4px; }
+.table-wrap { overflow: auto; }
+.results-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.results-table th { position: sticky; top: 0; background: var(--color-bg-tab); text-align: left; padding: 6px 8px; color: var(--color-navy-text); }
+.results-table td { padding: 5px 8px; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+.table-more { margin-top: 8px; font-size: 12px; color: var(--text-faint); }
+
+/* ==========================================================
+   Thermal Comfort tab: free layout from the layout editor.
+   Panel boxes are left / top / width / height in % of the area
+   (sub-panels: % of their parent panel). Images sit inside the
+   panel they belong to, also in % of that panel (inline style).
+   ========================================================== */
+.thermal-layout {
+    position: relative; flex: 1; min-height: 0;
+    margin: 0 clamp(10px, 8vw, 200px);
+}
+.thermal-layout .panel { position: absolute; }
+.thermal-layout .panel-title { position: relative; z-index: 2; }   /* look = Explorer .panel-title; stays on top of the images */
+.thermal-layout .panel .panel { background: #fff; border-color: var(--border-light); box-shadow: none; }
+.thermal-layout .panel > img { position: absolute; z-index: 1; object-fit: fill; pointer-events: none; }
+
+#design-panel { left: 0;    top: 0;    width: 24.6%; height: 100%; }
+#result       { left: 25.1%; top: 0;   width: 74.9%; height: 55.8%; }
+#kpi          { left: 25.1%; top: 56.6%; width: 12.4%; height: 43.4%; }
+#heatmap      { left: 38%;   top: 56.6%; width: 62%;   height: 43.4%; }
+
+/* inside #design-panel */
+#design-panel #sub-panel   { left: 1%; top: 5%;    width: 98%; height: 12.5%; }
+#design-panel #sub-panel-3 { left: 1%; top: 18.5%; width: 98%; height: 12.5%; }
+#sub-panel-2 #sub-panel-9  { left: 2%; top: 9%; width: 96%; height: 18.5%; }   /* inside Frit type and locations */
+#design-panel #sub-panel-2 { left: 1%; top: 32%;   width: 98%; height: 50.5%; }
+/* these two pictures keep their shape when their panel gets shorter */
+#sub-panel-2 > img { object-fit: contain; }
+/* inside #result */
+#result #sub-panel-6 { left: 0.5%; top: 10%; width: 32.5%; height: 89%; }
+#result #sub-panel-7 { left: 33.5%; top: 10%; width: 33%;   height: 89%; }
+#result #sub-panel-8 { left: 67%;  top: 10%; width: 32.5%; height: 88.5%; }
+/* inside #kpi */
+#kpi #sub-panel-4 { left: 1%; top: 1%;    width: 98%; height: 48.5%; }
+#kpi #sub-panel-5 { left: 1%; top: 50.5%; width: 98%; height: 48.5%; }
+
+/* ---- Smaller header (logo, tabs, status pill), all tabs ---- */
+.top-header { gap: 6px; }
+.nav-logo-box { min-height: clamp(26px, 3.4vh, 38px); padding: 3px clamp(8px, .8vw, 16px); }
+.nav-logo { max-height: clamp(16px, 2.2vh, 24px); max-width: clamp(80px, 6.5vw, 125px); }
+.nav-tabs { padding: 2px 6px; gap: 4px; }
+.nav-tab { font-size: clamp(11px, .85vw, 15px); padding: clamp(4px, .7vh, 8px) clamp(6px, .8vw, 14px); }
+.status-pill { padding: 4px 10px; font-size: 11px; }
+
+/* ---- Coatings panel: same design as the Puddle Dock tool's variable boxes ----
+   white box, uppercase label, round icon (changes with the choice), option buttons on a grey track.
+   Values copied from that tool (.rail-var-box / .glass-label-text / .glass-circle / .glass-option). */
+#sub-panel, #sub-panel-3, #sub-panel-13, #sub-panel-9 {
+    background: #fff; border: 1px solid var(--panel-border); border-radius: 12px; box-shadow: none;
+    padding: clamp(6px, 1.1vh, 12px) clamp(12px, 1.5vw, 20px); gap: clamp(3px, .6vh, 6px);
+}
+#sub-panel .panel-title, #sub-panel-3 .panel-title, #sub-panel-13 .panel-title, #sub-panel-9 .panel-title {
+    padding: 0; border: none; font-size: clamp(10px, .8vw, 14px); font-weight: 700; letter-spacing: 0;
+    line-height: 1.15; text-transform: none; color: var(--color-navy-text); white-space: nowrap;
+}
+.opt-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: clamp(10px, 1.2vw, 18px); }
+.opt-icon {
+    height: 100%; max-height: clamp(48px, 4.8vw, 90px); aspect-ratio: 1; flex: none;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background: #fff; border: 1.5px solid rgba(255, 255, 255, .9); border-radius: 50%;
+    box-shadow: 0 4px 12px rgba(34, 48, 67, .14);
+}
+.opt-icon img { max-width: 82%; max-height: 82%; object-fit: contain; }
+.opt-group {
+    flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; gap: 4px; padding: 3px;
+    background: var(--seg-track-bg); border: none; border-radius: 12px;
+}
+.opt {
+    flex: 1 1 auto; min-width: 36px; padding: clamp(3px, .3vw, 6px) clamp(6px, .6vw, 10px); cursor: pointer; white-space: nowrap;
+    font-size: clamp(9px, .7vw, 12px); font-weight: 700; color: var(--text-muted);
+    background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 9px;
+    transition: all .15s ease;
+}
+.opt:hover { border-color: var(--color-accent-blue-dark); }
+.opt.active {
+    background: var(--color-accent-blue-dark); border-color: var(--color-accent-blue-dark);
+    color: #fff; font-weight: 700; box-shadow: 0 3px 8px rgba(49, 87, 117, .35);
+}
+
+/* ---- Smaller text everywhere (about 20% down) ---- */
+.project-title span { font-size: clamp(16px, 2.2vw, 32px); }
+.nav-tab { font-size: clamp(10px, .72vw, 13px); }
+.status-pill { font-size: 10px; }
+.panel-title { padding: 8px 12px; font-size: clamp(12px, 1vw, 17px); letter-spacing: .5px; }
+.selector-label { font-size: 10px; }
+.selector-option { font-size: 12px; padding: 5px 10px; }
+.metric-value { font-size: 22px; }
+.metric-label { font-size: 10px; }
+.empty-note { font-size: 12px; }
+.results-table { font-size: 11px; }
+.table-more { font-size: 10px; }
+
+/* ---- Sensor-point maps (Intensity / Frequency in #result) ---- */
+.map-box { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 12px 10px; gap: 6px; }
+.map-canvas-wrap { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+canvas.sensor-map { display: block; background: #f1f3f6; }
+.map-caption { text-align: center; font-size: clamp(10px, .8vw, 14px); font-weight: 700; color: #4a5a6e; line-height: 1.25; }
+.map-legend { width: 86%; margin: 0 auto; }
+.legend-ticks { position: relative; height: clamp(16px, 1.3vw, 24px); }
+.legend-ticks span { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: clamp(9px, .75vw, 13px); font-weight: 700; color: #4a5a6e; white-space: nowrap; }
+.legend-steps { display: flex; border: .5px solid #a9b2bd; }
+.legend-steps i { flex: 1; height: clamp(14px, 1.2vw, 22px); border-right: .5px solid #a9b2bd; }
+.legend-steps i:last-child { border-right: 0; }
+.map-tip { font-family: inherit; position: fixed; z-index: 50; pointer-events: none; padding: 4px 8px; border-radius: 6px; background: #223043; color: #fff; font-size: 12px; white-space: nowrap; }
+.map-tip[hidden] { display: none; }
+
+/* ---- Panel titles centred (Thermal Comfort tab) ---- */
+.thermal-layout .panel-title { text-align: center; }
+/* DGU types and Overhang keep their small left-aligned titles */
+.thermal-layout #sub-panel .panel-title, .thermal-layout #sub-panel-3 .panel-title, .thermal-layout #sub-panel-13 .panel-title, .thermal-layout #sub-panel-9 .panel-title { text-align: left; }
+
+/* ---- Operative temperature heatmap legend ---- */
+.heat-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: clamp(9px, .75vw, 13px); font-weight: 700; color: #4a5a6e; }
+.heat-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.heat-legend i { width: 12px; height: 12px; border: 1px solid #8a94a0; }
+.heat-legend .heat-where { font-weight: 400; color: #6b7a8d; }
+.heat-legend { flex-direction: column; align-items: center; gap: 4px; }
+.heat-legend .map-legend { width: 50%; min-width: 260px; }
+.heat-legend .heat-where { text-align: center; }
+.heat-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: clamp(9px, .72vw, 12px); font-weight: 700; color: #4a5a6e; }
+.heat-keys span { display: inline-flex; align-items: center; gap: 5px; }
+.key-chip { width: 12px; height: 10px; border: 1px solid #c9d1da; }
+.key-line-v { height: 13px; border-left: 1px dashed #223043; }
+.key-line-h { width: 20px; border-top: 1.5px dashed #223043; }
+.heat-legend .key-chip { width: 12px; height: 10px; border: 1px solid #c9d1da; }
+.heat-legend .key-line-v { width: 0; height: 13px; border: 0; border-left: 1px dashed #223043; }
+.heat-legend .key-line-h { width: 20px; height: 0; border: 0; border-top: 1.5px dashed #223043; }
+
+/* legends not bold */
+.legend-ticks span, .heat-keys, .heat-keys span { font-weight: 400; }
+.map-caption { font-weight: 400; }
+
+/* ---- Intensity / Frequency numbers of the chosen sensor ---- */
+.kpi-value { flex: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(20px, 2.2vw, 44px); line-height: 1; white-space: nowrap; color: var(--color-navy-text); }
+
+/* ---- Clearer panel boundaries (more shade, like the PSG tool) ---- */
+.thermal-layout > .panel { border-color: #d3dbe5; box-shadow: 0 5px 18px rgba(34, 48, 67, .28), 0 1px 3px rgba(34, 48, 67, .16); }
+.thermal-layout .panel .panel { border-color: #d9e0e9; box-shadow: 0 1px 6px rgba(34, 48, 67, .16); }
+
+/* colour legends: hairline lines (shadows can be thinner than a device pixel, borders cannot) */
+.legend-steps { border: 0; box-shadow: 0 0 0 .5px rgba(90, 104, 120, .75); }
+.legend-steps i { border-right: 0; box-shadow: inset -.5px 0 0 rgba(90, 104, 120, .6); }
+.legend-steps i:last-child { box-shadow: none; }
+
+/* ---- Frit type and locations: clickable facade sections + popup ---- */
+.frit-pic { position: absolute; left: 1.5%; top: 30%; width: 97%; aspect-ratio: 917 / 545; container-type: inline-size; }
+.frit-pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.frit-zone { position: absolute; left: 0; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; z-index: 1; }
+.frit-zone:hover { background: rgba(255, 255, 255, .28); box-shadow: inset 0 0 0 2px rgba(48, 86, 116, .6); }
+.frit-zone.picking { background: rgba(255, 255, 255, .35); box-shadow: inset 0 0 0 3px #305674; }
+.frit-badge { position: absolute; left: 8px; top: 8px; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #223043; font-size: clamp(9px, .75vw, 13px); box-shadow: 0 1px 4px rgba(34, 48, 67, .25); }
+.frit-popup-overlay { position: fixed; inset: 0; z-index: 100; background: transparent; }   /* transparent: only catches clicks outside the popup */
+.frit-popup-overlay[hidden] { display: none; }
+.frit-popup { position: fixed; min-width: 200px; max-width: 90vw; padding: 18px 22px 16px; border-radius: 12px; background: #fff; box-shadow: 0 10px 34px rgba(34, 48, 67, .35); }
+.frit-popup-title { margin-bottom: 12px; font-size: 15px; color: #223043; }
+.frit-popup-list { display: flex; flex-direction: column; gap: 6px; padding: 4px; border-radius: 12px; background: var(--seg-track-bg, #e8ecf1); }
+.frit-option { padding: 8px 12px; border: 1px solid #dfe6ee; border-radius: 9px; background: #fcfbf8; color: #4a5a6e; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.frit-option:hover { border-color: #305674; }
+.frit-zone.unavailable { cursor: not-allowed; }
+.frit-zone.unavailable:hover { background: transparent; box-shadow: none; }
+.frit-zone.unavailable .frit-badge { opacity: .55; }
+.frit-option.unavailable, .opt.unavailable { opacity: .4; background: #e9ecef; color: #8a94a0; cursor: not-allowed; }
+.frit-option.unavailable:hover, .opt.unavailable:hover { border-color: #dfe6ee; }
+.frit-option.active { background: #305674; border-color: #305674; color: #fff; }
+.frit-popup-close { display: block; margin: 12px 0 0 auto; padding: 5px 14px; border: 0; background: transparent; color: #6b7a8d; font: inherit; font-size: 12px; cursor: pointer; }
+
+/* Frit look on the facade picture: a grey tint with a fine dot pattern, denser for a higher percentage
+   (dot size gives the covered share: 30% and 50% of the area). */
+.frit-zone::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.frit-zone[data-frit="30"]::before {
+    opacity: 1;
+    background-color: rgba(150, 155, 168, .22);
+    background-image: radial-gradient(circle at center, rgba(78, 84, 98, .9) calc(.31 * var(--du, 1cqw)), transparent calc(.37 * var(--du, 1cqw)));
+    background-size: var(--du, 1cqw) var(--du, 1cqw);
+}
+.frit-zone[data-frit="50"]::before {
+    opacity: 1;
+    background-color: rgba(130, 136, 150, .24);
+    background-image: radial-gradient(circle at center, rgba(74, 80, 95, .85) calc(.36 * var(--du, 1cqw)), transparent calc(.42 * var(--du, 1cqw)));
+    background-size: var(--du, 1cqw) var(--du, 1cqw);
+}
+.frit-badge { z-index: 1; }
+
+/* the person stays in front of the frit dots */
+.frit-person { position: absolute; z-index: 2; display: none; pointer-events: none; }
+.frit-pic.has-frit .frit-person { display: block; }
+
+/* message when a combination was not simulated */
+.case-notice { position: absolute; left: 3%; right: 3%; bottom: 3%; padding: 8px 10px; border-radius: 8px; background: #fdf0e3; color: #8a5a2b; font-size: clamp(9px, .75vw, 13px); line-height: 1.35; }
+.case-notice[hidden] { display: none; }
+
+/* ---- Intensity / Frequency numbers: traffic-light colour + "maximum" tag ---- */
+.kpi-value { position: relative; }
+.kpi-value.kpi-ok   { color: #3f9a52; }
+.kpi-value.kpi-warn { color: #e08f1f; }
+.kpi-value.kpi-bad  { color: #c8372d; }
+.kpi-value .kpi-tag { position: absolute; top: 12%; left: 0; right: 0; text-align: center; font-size: clamp(11px, .9vw, 15px); color: var(--color-navy-text); opacity: .75; }
+
+/* ==========================================================
+   Compare tab: Option A (top half) and Option B (bottom half), same layout.
+   Five columns (small gaps between panels):
+   Select design + Variables | Views out | Intensity | Frequency | Affected area
+   Boxes are left / top / width / height in % of their parent.
+   ========================================================== */
+#opa { left: 0; top: 0;     width: 100%; height: 49.6%; }
+#opb { left: 0; top: 50.4%; width: 100%; height: 49.6%; }
+.cmp-option > .panel-title { width: 20%; box-sizing: border-box; border-bottom: none; }
+.cmp-option .cmp-select { left: 0.5%;  top: 11%; width: 19.4%; height: 13%; }
+.cmp-option .cmp-vars   { left: 0.5%;  top: 25%; width: 19.4%; height: 74%; }
+.cmp-option .cmp-views  { left: 20.4%; top: 1%;  width: 19.4%; height: 98%; }
+.cmp-option .cmp-int    { left: 40.3%; top: 1%;  width: 19.4%; height: 98%; }
+.cmp-option .cmp-freq   { left: 60.2%; top: 1%;  width: 19.4%; height: 98%; }
+.cmp-option .cmp-aff    { left: 80.1%; top: 1%;  width: 19.4%; height: 98%; }
+
+/* ---- Save current design (Design variables panel, bottom) ---- */
+#design-panel #sub-panel-12 { left: 1%; top: 83.5%; width: 98%; height: 15.5%; }
+#sub-panel-12 { gap: clamp(3px, .5vh, 6px); padding-bottom: clamp(4px, .7vh, 8px); }
+.save-row {
+    flex: 1; min-height: 0; display: flex; align-items: center; gap: clamp(6px, .6vw, 10px);
+    margin: 0 clamp(8px, .8vw, 12px);
+    padding: 0 clamp(6px, .6vw, 10px) 0 clamp(10px, 1vw, 14px);
+    background: #fff; border: 1px solid var(--panel-border); border-radius: 10px;
+}
+.save-name { flex: none; font-size: clamp(10px, .8vw, 14px); font-weight: 700; color: var(--color-navy-text); white-space: nowrap; }
+.save-info { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(9px, .68vw, 12px); color: var(--text-faint); }
+.save-info.is-saved { color: var(--text-muted); }
+.save-btn {
+    flex: none; cursor: pointer; padding: clamp(2px, .3vw, 5px) clamp(10px, 1vw, 16px);
+    font-size: clamp(9px, .7vw, 12px); font-weight: 700; color: #fff;
+    background: var(--color-accent-blue-dark); border: 1px solid var(--color-accent-blue-dark); border-radius: 9px;
+}
+.save-btn:hover { filter: brightness(1.15); }
+.save-btn:active { transform: translateY(1px); }
+
+/* Frit panel is shorter now (the Save panel sits below it): same look, positions in % of the new height */
+#sub-panel-2 #sub-panel-9 { top: 12%; height: 24.5%; }
+#sub-panel-2 .frit-pic { top: 39.5%; }
+#sub-panel-2 .case-notice { bottom: 3%; }
+/* saved design text: compact, may use two lines */
+.save-info { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+
+/* ---- Comparison tab: content of the panels (Option A = Design 1, Option B = Design 2) ---- */
+.cmp-option .cmp-select { top: 11%; height: 18%; }          /* a little taller than before: it holds the Design 1 | Design 2 buttons */
+.cmp-option .cmp-vars   { top: 30%; height: 69%; }
+.cmp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px clamp(8px, .8vw, 12px) 8px; }
+.cmp-select .cmp-body { justify-content: center; }
+.cmp-slots { flex: none; }
+.cmp-dl { display: grid; grid-template-columns: auto 1fr; gap: clamp(4px, .8vh, 9px) 10px; margin: 0; font-size: clamp(10px, .8vw, 14px); }
+.cmp-dl dt { color: var(--text-muted); }
+.cmp-dl dd { margin: 0; text-align: right; font-weight: 700; color: var(--color-navy-text); }
+.cmp-case { margin-top: auto; padding-top: 8px; font-size: clamp(9px, .68vw, 12px); color: var(--text-faint); word-break: break-all; }
+.cmp-note { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: #fdf0e3; color: #8a5a2b; font-size: clamp(9px, .72vw, 13px); line-height: 1.35; }
+/* facade picture, view only */
+.cmp-views .frit-zone.unavailable { cursor: not-allowed; }          /* only uniform frit simulated: sections locked */
+.cmp-views .frit-zone { cursor: pointer; }                       /* click a section to change its frit */
+.cmp-kpi { flex: none; min-height: 1.3em; text-align: center; font-size: clamp(11px, .9vw, 15px); font-weight: 700; color: var(--color-navy-text); }
+.cmp-kpi.kpi-ok   { color: #3f9a52; }
+.cmp-kpi.kpi-warn { color: #e08f1f; }
+.cmp-kpi.kpi-bad  { color: #c8372d; }
+/* narrow panels: smaller legend labels so they do not touch */
+.cmp-option .legend-ticks span { font-size: clamp(8px, .62vw, 11px); }
+.cmp-option .map-legend[data-unit] .legend-ticks span { font-size: clamp(7px, .55vw, 10px); letter-spacing: -.02em; }   /* the temperature labels carry the unit too (26°C): a little smaller still */
+
+/* Comparison: no Select design panel any more, Variables fills the left column */
+.cmp-option .cmp-vars { top: 11%; height: 88%; }
+
+/* ---- Save option for comparison: name + design on one line, buttons under it ---- */
+#design-panel #sub-panel-2 { height: 46.5%; }
+#sub-panel-2 #sub-panel-9 { top: 12.5%; height: 26%; }
+#sub-panel-2 .frit-pic { top: 39.5%; }
+#design-panel #sub-panel-12 { top: 80%; height: 19%; }
+#sub-panel-12 { gap: clamp(3px, .5vh, 6px); }
+.save-row { flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(3px, .5vh, 6px); padding: clamp(3px, .5vh, 6px) clamp(8px, .8vw, 12px); }
+.save-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.save-head .save-info { -webkit-line-clamp: 1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.save-actions { display: flex; gap: 6px; }
+.save-actions .save-btn { flex: 1; padding: clamp(2px, .25vw, 4px) 0; }
+.save-btn.ghost { background: #fff; color: var(--color-accent-blue-dark); }
+.save-btn.ghost:hover:not(:disabled) { background: #eef2f6; filter: none; }
+.save-btn.danger { color: #b0372d; border-color: #d9a8a3; }
+.save-btn.danger:hover:not(:disabled) { background: #fbeceb; }
+.save-btn:disabled { opacity: .4; cursor: default; }
+
+/* The person is no longer in the photo itself (assets/image_nolines_noperson.png): the silhouette is always drawn, half the old size */
+.frit-person { display: block; }
+
+/* The facade picture leaves room for the "No simulation" notice under it: its width follows the panel height too */
+#design-panel #sub-panel-2 { container-type: size; --pw: min(97cqw, calc((100cqh - 61cqh) * 1.6826)); }   /* 1.6826 = 917 / 545 */
+#sub-panel-2 .frit-pic { width: var(--pw); left: calc((100cqw - var(--pw)) / 2); }
+
+/* shorter windows: a bit more room for the Save panel so its two rows do not touch */
+@media (max-height: 800px) {
+  #design-panel #sub-panel-2  { height: 44%; }
+  #design-panel #sub-panel-12 { top: 77%; height: 22%; }
+  .save-row { padding-top: 2px; padding-bottom: 2px; gap: 2px; }
+  .save-actions .save-btn { padding-top: 1px; padding-bottom: 1px; font-size: 10px; }
+  #sub-panel-12 .panel-title { padding-top: 5px; padding-bottom: 5px; }
+}
+
+/* ==== Design variables panel, compact version: the facade picture keeps its full size ====
+   DGU types, Overhang and Uniform frit are squeezed to give the picture + notice room. */
+#design-panel #sub-panel    { top: 5%;    height: 9.5%; }
+#design-panel #sub-panel-3  { top: 15.5%; height: 9.5%; }
+#design-panel #sub-panel-2  { top: 26.5%; height: 48.5%; --pw: min(97cqw, calc((100cqh - 44cqh) * 1.6826)); }
+#sub-panel-2 #sub-panel-9   { top: 10%;   height: 15.5%; }
+#sub-panel-2 .frit-pic      { top: 27.5%; }
+#design-panel #sub-panel-12 { top: 76.5%; height: 22.5%; }
+/* tighter boxes so the round icons stay visible */
+#sub-panel, #sub-panel-3, #sub-panel-13, #sub-panel-9 { padding-top: 4px; padding-bottom: 4px; gap: 1px; }
+#sub-panel-2 #sub-panel-9  { top: 10%; height: 19%; }
+#sub-panel-2 .frit-pic     { top: 31%; }
+#design-panel #sub-panel-2 { --pw: min(97cqw, calc((100cqh - 51cqh) * 1.6826)); }
+
+/* ==== Facade picture fills the free height of its panel (sides are cropped a little, nothing is stretched) ====
+   Height = panel height - top - room for the notice; at most 30% taller than the photo's own shape. */
+#design-panel #sub-panel-2 { --ph: min(calc(100cqh - 51cqh), calc(97cqw * 0.6053 * 1.3)); }   /* 0.6053 = 545 / 917 */
+#sub-panel-2 .frit-pic { width: 97cqw; left: 1.5cqw; height: var(--ph); }
+#sub-panel-2 .frit-pic > img:not(.frit-person) { object-fit: cover; }
+/* the person keeps its own shape and stands on the bottom edge */
+#sub-panel-2 .frit-person { top: auto !important; bottom: 4.6%; height: auto !important; aspect-ratio: 69 / 204; }
+#design-panel #sub-panel-2 { --ph: min(calc(100cqh - 49cqh), calc(97cqw * 0.6053 * 1.3)); }
+
+/* ---- Comparison: Views out picture = same size and height as the Intensity / Frequency maps ---- */
+.cmp-ghost { visibility: hidden; }
+.cmp-option .map-caption { min-height: 2.5em; }                     /* every caption two lines high, so the three pictures line up */
+.cmp-option .map-canvas-wrap { container-type: size; }
+.cmp-pic { position: relative; flex: none; width: min(100cqw, calc(100cqh * 38 / 37)); aspect-ratio: 38 / 37; overflow: hidden; }   /* 38 x 37 = the map's shape */
+.cmp-pic .frit-pic { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.cmp-pic .frit-pic > img:not(.frit-person) { object-fit: cover; }   /* the sides of the photo are cropped */
+.cmp-pic .frit-person { left: 53%; width: 6.1%; height: auto; aspect-ratio: 69 / 204; bottom: 4.6%; top: auto; }
+
+/* ---- Heatmap popup: one day, hour by hour ---- */
+.heat-popup-overlay { position: fixed; inset: 0; z-index: 100; background: transparent; }
+.heat-popup-overlay[hidden] { display: none; }
+.heat-popup { position: fixed; width: 420px; max-width: 94vw; box-sizing: border-box; padding: 16px 18px 14px; border-radius: 12px; background: #fff; box-shadow: 0 10px 34px rgba(34, 48, 67, .35); }
+.heat-popup-title { padding-right: 26px; font-size: 15px; font-weight: 700; color: #223043; }
+.heat-popup-sub { margin-bottom: 8px; font-size: 12px; color: #6b7a8d; }
+.heat-popup-close { position: absolute; top: 8px; right: 12px; border: 0; background: transparent; font-size: 22px; line-height: 1; color: #6b7a8d; cursor: pointer; }
+.heat-popup-close:hover { color: #223043; }
+.heat-popup-stats { margin-top: 8px; font-size: 12.5px; color: #4a5a6e; }
+/* the photo file has a white strip along its bottom edge (4.6%): scaled up and clipped so the picture is as tall as the maps */
+.cmp-pic .frit-pic > img:not(.frit-person) { height: 104.8%; object-position: center top; }
+.cmp-pic .frit-person { bottom: 1.5%; }
+
+/* ---- Comparison tab, Variables: DGU type / Overhang boxes look like the Thermal Comfort tab, view only ---- */
+.cmp-var-box { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin-bottom: clamp(4px, .8vh, 8px);
+    background: #fff; border: 1px solid var(--panel-border); border-radius: 12px; padding: clamp(4px, .8vh, 9px) clamp(10px, 1.1vw, 16px); gap: clamp(2px, .4vh, 5px); }
+.cmp-var-title { font-size: clamp(10px, .8vw, 14px); font-weight: 700; line-height: 1.15; color: var(--color-navy-text); white-space: nowrap; }
+
+/* ---- Facade picture (Thermal Comfort + Comparison): grey strip under the frit sections hides the photo outside the frit ---- */
+.frit-pic::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 4.6%; background: #b4bac2; z-index: 1; pointer-events: none; }
+.cmp-pic .frit-person { bottom: 4.6%; }
+
+/* ---- Comparison tab, Variables: adjustable, with Save / Open / Delete at the bottom ---- */
+.cmp-var-box .opt { text-align: center; font-family: inherit; }
+.cmp-save { flex: none; display: flex; flex-direction: column; gap: clamp(3px, .5vh, 6px); margin-top: auto; padding-top: clamp(2px, .4vh, 5px); }
+.cmp-save-state { font-size: clamp(9px, .68vw, 12px); color: var(--text-faint); }
+.cmp-save-state.is-saved { color: #3f9a52; }
+.cmp-case { margin-top: clamp(2px, .4vh, 6px); padding-top: 0; }
+.status-pill[hidden] { display: none; }
+
+/* ---- Facade picture: DGU type and Overhang (Thermal Comfort + Comparison) ----
+   60/28 = darker glass. Brise soleil = horizontal blades along the top of the picture, drawn between the photo and the frit. */
+.frit-pic { isolation: isolate; }
+.frit-pic > img:not(.frit-person) { z-index: -1; transition: filter .25s ease; }
+.frit-pic[data-dgu="60/28"] > img:not(.frit-person) { filter: brightness(.88); }
+.frit-pic::before {
+    content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 18%; z-index: 0; pointer-events: none;
+    /* brise soleil: 6 horizontal blades seen through the glass: semi-transparent greys multiplied into the photo, a soft
+       shadow under each blade, no outer shadow, so it sits in the picture instead of floating on it */
+    background: linear-gradient(to bottom,
+        rgba(124, 134, 148, .62) 0, rgba(88, 98, 114, .72) 45%, rgba(56, 66, 82, .76) 45%, rgba(56, 66, 82, .76) 62%,
+        rgba(30, 40, 56, .28) 62%, rgba(30, 40, 56, 0) 100%) 0 0 / 100% 16.667% repeat-y;
+    mix-blend-mode: multiply;
+    opacity: 0;
+}
+.frit-pic[data-overhang="Yes"]::before { opacity: 1; }
+
+/* ==== Design variables panel, bottom: Frit panel fits its picture, Save option (left) + Building (right) side by side ====
+   Frit sections are locked when only uniform frit exists, so the "No simulation" notice almost never shows: the space
+   reserved for it under the picture is gone, and the notice (rare) overlays the bottom of the picture instead. */
+#design-panel #sub-panel-2 { height: 38%; --ph: min(calc(100cqh - 35cqh), calc(97cqw * 0.6053 * 1.3)); }
+#design-panel #sub-panel-12 { left: 1%;    top: 65.5%; width: 49%;   height: 33.5%; }
+#design-panel #building     { left: 50.5%; top: 65.5%; width: 48.5%; height: 33.5%; }
+#sub-panel-2 .case-notice { z-index: 3; }
+
+/* narrower Save panel: shorter title, the saved design text wraps under the name, three small buttons */
+#sub-panel-12 .panel-title, #building .panel-title { font-size: clamp(9px, .72vw, 13px); letter-spacing: .3px; line-height: 1.15; padding: 6px 4px; }
+.save-head { flex-wrap: wrap; row-gap: 0; }
+.save-head .save-info { flex: 1 1 100%; display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.save-actions { gap: 4px; }
+.save-actions .save-btn { padding-left: 0; padding-right: 0; font-size: clamp(8px, .62vw, 11px); }
+#sub-panel-12 .save-row { margin: 0 clamp(4px, .4vw, 8px); padding: clamp(3px, .5vh, 6px) clamp(5px, .5vw, 8px); }
+
+/* Building sketch fills its panel */
+#building .map-box { padding: 4px 6px 6px; }
+#buildingSketch { container-type: size; }
+#buildingSketch .building-sketch-svg { width: 100%; height: 100%; display: block; }
+/* the Frit density box keeps its round icon visible in the shorter Frit panel */
+#sub-panel-2 #sub-panel-9 { top: 9%; height: 23%; }
+#sub-panel-2 .frit-pic    { top: 34%; }
+#design-panel #sub-panel-2 { --ph: min(calc(100cqh - 37cqh), calc(97cqw * 0.6053 * 1.3)); }
+/* Frit density box clear of the "Frit types and locations" title; the facade picture gets a little smaller to make room */
+#sub-panel-2 #sub-panel-9 { top: 12%; height: 21%; }
+#sub-panel-2 .frit-pic    { top: 35%; }
+#design-panel #sub-panel-2 { --ph: min(calc(100cqh - 39cqh), calc(97cqw * 0.6053 * 1.3)); }
+
+/* Brise soleil on the picture: 2 m instead of 3 m, so the blade band is two thirds as tall (4 blades) */
+.frit-pic::before { height: 12%; background-size: 100% 25%; }
+
+/* Saved design text (Save option panel): DGU + brise soleil on the 1st line, Frit on the 2nd (the text has a line break) */
+.save-head .save-info { white-space: pre-line; -webkit-line-clamp: 2; }
+
+/* Frit density box as tall as the DGU types / Brise soleil boxes (9.5% of the Design variables panel = 25% of this
+   38%-high Frit panel), so its round icon is the same size; the facade picture gets a little smaller. */
+#sub-panel-2 #sub-panel-9 { top: 11%; height: 25%; }
+#sub-panel-2 .frit-pic    { top: 38.5%; }
+#design-panel #sub-panel-2 { --ph: min(calc(100cqh - 42.5cqh), calc(97cqw * 0.6053 * 1.3)); }
+
+/* Frit density box and picture positioned from the title's height (not only in %), so they never touch the title or each other
+   when the window is short. Box height = 25% of this panel (same as the DGU types / Brise soleil boxes). */
+#design-panel #sub-panel-2 {
+    --t9: max(11cqh, 46px);                                   /* below the "Frit types and locations" title */
+    --ph: min(calc(100cqh - var(--t9) - 25cqh - 12px), calc(97cqw * 0.6053 * 1.3));
+}
+#sub-panel-2 #sub-panel-9 { top: var(--t9); height: 25cqh; }
+#sub-panel-2 .frit-pic    { top: calc(var(--t9) + 25cqh + 8px); }
+
+/* ==== Design variables panel, bottom: Building on top (full width), Save option for comparison below it
+   (Option A and Option B side by side) ==== */
+#design-panel #building     { left: 1%; top: 65.5%; width: 98%; height: 19.5%; }
+#design-panel #sub-panel-12 {
+    left: 1%; top: 85.5%; width: 98%; height: 13.5%;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: clamp(4px, .5vw, 8px);
+}
+#sub-panel-12 .panel-title { grid-column: 1 / -1; font-size: clamp(10px, .8vw, 14px); padding: 5px 4px; }
+#sub-panel-12 .save-row { margin: 0 0 clamp(3px, .5vh, 6px); }
+#sub-panel-12 .save-row:nth-of-type(1) { margin-left: clamp(4px, .5vw, 8px); }
+#sub-panel-12 .save-row:nth-of-type(2) { margin-right: clamp(4px, .5vw, 8px); }
+
+/* ==== Layout change: Building fills the whole bottom of the Design variables panel; Save option for comparison sits
+   in the column left of the heatmap (the old Intensity / Frequency number panels are gone) ==== */
+#design-panel #building { left: 1%; top: 65.5%; width: 98%; height: 33.5%; }
+#sub-panel-12 {
+    left: 25.1%; top: 56.6%; width: 12.4%; height: 43.4%;
+    display: flex; flex-direction: column; justify-content: flex-start; gap: clamp(6px, 1vh, 12px);
+}
+#sub-panel-12 .panel-title { grid-column: auto; font-size: clamp(10px, .85vw, 15px); line-height: 1.2; padding: 8px 6px; }
+#sub-panel-12 .save-row,
+#sub-panel-12 .save-row:nth-of-type(1),
+#sub-panel-12 .save-row:nth-of-type(2) { margin: 0 clamp(6px, .6vw, 10px); flex: 1; }
+
+/* the maximum Intensity / Frequency numbers sit next to the titles of their map panels */
+.panel-title .kpi-value {
+    display: inline; flex: none; position: static; margin-left: .6em; font-size: 1em; font-weight: 700;
+    text-transform: none; letter-spacing: 0; white-space: nowrap;
+}
+.panel-title .kpi-value .kpi-tag { position: static; display: inline; margin-right: .35em; font-size: .78em; font-weight: 400; opacity: .75; }
+
+/* North arrow: lower right corner of the Building panel */
+#buildingSketch { position: relative; }
+#buildingSketch .north-arrow-svg { position: absolute; right: 4px; bottom: 2px; width: clamp(48px, 4.6vw, 84px); height: auto; pointer-events: none; }
+
+/* Comparison, Views out: the building drawing sits under the picture, in the space of the (hidden) caption/legend rows */
+.cmp-ghosts { position: relative; display: flex; flex-direction: column; gap: 6px; flex: none; }
+.cmp-bldg { position: absolute; inset: 0; container-type: size; }
+.cmp-bldg .building-sketch-svg { width: 100%; height: 100%; display: block; }
+.cmp-bldg .north-arrow-svg { display: none; }
+
+/* Comparison, Affected area: the chart has the same shape as in the Thermal Comfort tab (358 x 399 there), width of the panel,
+   top aligned with the Intensity / Frequency maps */
+.cmp-option .cmp-aff-chart { flex: none; width: 100%; aspect-ratio: 38 / 37; }
+
+/* Affected area chart: the same shape as the Intensity / Frequency maps (38 x 37) in both tabs, top aligned with them */
+#affectedChart { flex: none; width: 100%; aspect-ratio: 38 / 37; }
+.cmp-option .cmp-aff-chart { aspect-ratio: 38 / 37; }
+
+/* Affected area chart: fills the free space of its panel (the caption stays inside), drawn with the maps' 38 x 37 shape,
+   top aligned with them. Replaces the fixed-ratio boxes above. */
+#affectedChart, .cmp-option .cmp-aff-chart { flex: 1 1 0; min-height: 0; width: 100%; aspect-ratio: auto; }
+/* Comparison: the chart keeps the maps' shape and the caption stays right under it (it may shrink if the panel is short) */
+.cmp-option .cmp-aff-chart { flex: 0 1 auto; min-height: 0; width: 100%; aspect-ratio: 38 / 37; }
+
+/* Comparison tab: the building drawing has no "Fully glazed..." caption */
+.cmp-bldg .bs-caption { display: none; }
+
+/* Comparison, Variables: the design text (2 lines, like under Option A / B in the Save panel) instead of the case code */
+.cmp-case { white-space: pre-line; word-break: normal; line-height: 1.25; }
+
+/* Save panel (Thermal Comfort): name at the top, the design on 3 lines (DGU / brise soleil / frit), the 3 buttons lower */
+.save-head .save-info { -webkit-line-clamp: 3; line-height: 1.3; }
+#sub-panel-12 .save-row { justify-content: space-between; padding-top: clamp(8px, 1.2vh, 14px); padding-bottom: clamp(8px, 1.2vh, 14px); }
+#sub-panel-12 .save-head { margin-bottom: auto; }
+/* Comparison, Variables: the design text on one line */
+.cmp-case { white-space: normal; }
+/* Results title at the start of the row, with an italic hint next to it */
+.thermal-layout #result > .panel-title, .thermal-layout #heatmap > .panel-title { text-align: left; padding-left: 14px; }
+.panel-title .title-hint {
+    margin-left: 1em; font-size: .82em; font-style: italic; font-weight: 400;
+    text-transform: none; letter-spacing: 0; opacity: .8;
+}
+/* Save panel: the design text sits in the middle, between "Option A/B" and the buttons */
+#sub-panel-12 .save-head { flex: 1; min-height: 0; flex-direction: column; flex-wrap: nowrap; align-items: stretch; margin-bottom: 0; }
+#sub-panel-12 .save-head .save-info { flex: 0 0 auto; margin: auto 0; }
+
+/* ---- Limit: a slim panel above Design variables (title + the two limit buttons on one row) ---- */
+#limit-panel { left: 0; top: 0; width: 24.6%; height: 6.2%; display: flex; flex-direction: row; align-items: center; gap: clamp(6px, .8vw, 12px); padding: 0 clamp(8px, .8vw, 14px); }
+#limit-panel .panel-title { flex: none; padding: 0; border: none; background: none; text-align: left; font-size: clamp(11px, .85vw, 15px); }
+#limit-panel .opt-group { flex: 1; align-self: center; }
+#design-panel { top: 6.9%; height: 93.1%; }
+
+/* ---- Comparison: "Option A / B" turned to read upwards along the left edge; the free corner holds the Limit of that option ---- */
+.cmp-option > .panel-title {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 2.4%; margin: 0; padding: 0; box-sizing: border-box;
+  writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; white-space: nowrap;
+  display: flex; align-items: center; justify-content: center; border: none; background: transparent;
+}
+.cmp-option .cmp-limit { left: 2.8%;  top: 1%;  width: 19%; height: 10%; }
+.cmp-option .cmp-vars  { left: 2.8%;  top: 12%; width: 19%; height: 87%; }
+.cmp-option .cmp-views { left: 22.3%; width: 19%; }
+.cmp-option .cmp-int   { left: 41.8%; width: 19%; }
+.cmp-option .cmp-freq  { left: 61.3%; width: 19%; }
+.cmp-option .cmp-aff   { left: 80.8%; width: 19%; }
+/* the Limit box: title and the two buttons on one row, same look as the Limit panel of the Thermal Comfort tab */
+.cmp-limit .cmp-body { justify-content: center; padding-top: 0; padding-bottom: 0; }
+.cmp-limit-row { display: flex; align-items: center; gap: clamp(6px, .6vw, 10px); }
+.cmp-limit-title { flex: none; font-size: clamp(10px, .8vw, 14px); font-weight: 700; color: var(--color-navy-text); }
+.cmp-limit-row .opt-group { flex: 1; }
+.cmp-option > .panel-title { font-size: clamp(13px, 1.05vw, 18px); }
+
+/* Save panel: the design text has 4 lines now (DGU / brise soleil / frit / limit) */
+.save-head .save-info { -webkit-line-clamp: 4; line-height: 1.2; font-size: clamp(9px, .68vw, 12px); }
+
+/* Save panel: the line that differs from the other saved option is bold */
+.save-info .save-diff { background: none; color: inherit; font-weight: 700; }
+
+/* ---- Enlarged map: one map takes the whole Results area; zoom, pan and the overview work there and in the small panels
+        (components/sensor-map/map-zoom.js) ---- */
+.thermal-layout #result.has-enlarged { height: 100%; z-index: 6; }                 /* over the heatmap and the Save panel too */
+#result.has-enlarged > .panel:not(.is-enlarged) { display: none; }
+#result.has-enlarged #sub-panel-6.is-enlarged, #result.has-enlarged #sub-panel-7.is-enlarged { left: 0.5%; top: 7.5%; width: 99%; height: 91.5%; z-index: 3; }
+.panel-title .max-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer;
+  border: 1px solid var(--border-input); background: #fff; color: var(--color-navy-text); border-radius: 6px;
+  width: 26px; height: 24px; font-size: 14px; line-height: 1; padding: 0; }
+.panel-title .max-btn:hover { background: #f2f6fa; border-color: var(--color-accent-blue-dark); }
+.map-canvas-wrap.zoomable { position: relative; }          /* the maps keep their original size and place */
+.map-canvas-wrap.zoomable.panning canvas { cursor: grabbing !important; }
+/* zoom buttons and overview belong to the map panel (not to the map), so they do not cover the map:
+   small panels: buttons at the left and the overview at the right of the panel title; enlarged map: in the free column at the right */
+.map-zoom { display: flex; position: absolute; z-index: 5; top: 46px; right: 3px; flex-direction: column; gap: 3px; align-items: center; }
+.map-zoom button { width: 22px; height: 22px; padding: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; line-height: 1;
+  border: 1px solid var(--border-input); background: rgba(255,255,255,.92); color: var(--color-navy-text); border-radius: 6px; }
+.map-zoom button:hover { border-color: var(--color-accent-blue-dark); }
+.map-zoom .zoom-level { display: none; font-size: 9.5px; text-align: center; color: var(--text-muted); }
+.map-mini { display: none; }
+.panel.zoomed .map-mini { display: block; position: absolute; z-index: 5; top: 124px; right: 3px; width: 28px; height: 28px; box-sizing: border-box; padding: 2px;
+  background: rgba(255,255,255,.94); border: 1px solid var(--border-input); border-radius: 5px; cursor: pointer; touch-action: none; }
+.map-mini-inner { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.map-mini canvas { opacity: .85; pointer-events: none; }
+.map-mini .mini-window { position: absolute; box-sizing: border-box; border: 1.5px solid #ffd400; box-shadow: 0 0 0 1px #223043, 0 0 4px rgba(255, 212, 0, .8); pointer-events: none; }
+/* enlarged map: buttons in a column at the right, the overview under them */
+.is-enlarged .map-zoom { top: 52px; left: calc(var(--side-cx, 94%) - 44px); right: auto; width: 88px; }
+.is-enlarged .map-zoom button { width: 24px; height: 24px; font-size: 15px; }
+.is-enlarged .map-zoom .zoom-level { display: block; }
+.panel.is-enlarged.zoomed .map-mini { top: 170px; left: calc(var(--side-cx, 94%) - 80px); right: auto; width: 160px; height: 160px; padding: 4px; border-radius: 8px; }
+.panel.is-enlarged.zoomed .map-mini .mini-window { border-width: 2px; }
+
+/* Heatmap: no location chosen yet → greyed out, with a hint on top (main.js showSensor) */
+.heat-idle-msg { display: none; }
+#heatmap.heat-idle .map-box { pointer-events: none; }
+#heatmap.heat-idle .map-box > * { filter: grayscale(1) brightness(1.15); opacity: .16; }   /* (not the box itself: its blue line stays) */
+#heatmap.heat-idle .heat-idle-msg { display: flex; position: absolute; left: 0; right: 0; top: 12%; bottom: 0; z-index: 3; align-items: center; justify-content: center;
+  padding: 0 10%; text-align: center; pointer-events: none; font-size: clamp(13px, 1.2vw, 20px); font-weight: 700; color: var(--color-navy-text); }
+
+/* Hourly intensity maps with Blinds = Yes: greyed out, with a hint on top (hourly-maps.js refresh) */
+.hourly-off-msg { display: none; }
+#heatmap.hourly-off .hourly-view { pointer-events: none; }
+#heatmap.hourly-off .hourly-view > * { filter: grayscale(1) brightness(1.15); opacity: .16; }
+#heatmap.hourly-off.hourly-mode:not(.heat-collapsed) .hourly-off-msg { display: flex; position: absolute; left: 0; right: 0; top: 12%; bottom: 0; z-index: 3; align-items: center; justify-content: center;
+  padding: 0 10%; text-align: center; pointer-events: none; font-size: clamp(13px, 1.2vw, 20px); font-weight: 700; color: var(--color-navy-text); }
+
+/* Legend of a zoomed map: values in between the main limits (smaller and lighter) */
+.legend-ticks span.minor { font-size: .82em; font-weight: 400; opacity: .75; }
+.heat-legend .legend-ticks span { display: block; gap: 0; }   /* (not the inline-flex of the heatmap keys: "20°C" stays one word) */
+
+/* the small panels are too narrow for the in-between labels of a zoomed legend (and the first label touches the second): only the main limits there */
+#result:not(.has-enlarged) .legend-ticks span.minor, #result:not(.has-enlarged) .legend-ticks span.first { display: none; }
+
+/* ---- Heatmap panel with tabs: the heatmap of a location, or the hourly intensity maps of three season days (hourly-maps.js) ---- */
+.thermal-layout #heatmap { display: flex; flex-direction: column; }
+.heat-title { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.heat-tab { position: relative; padding: 5px 14px; margin: 0; cursor: pointer; font: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap;
+  color: var(--text-faint, #8a94a0); background: transparent; border: 0; border-radius: 6px; transition: all .2s ease; }
+.heat-tab:hover { color: var(--text-muted); background: rgba(255, 255, 255, .7); }
+/* the open tab: same blue as the Thermal Comfort tab at the top */
+.heat-tab.active { background: var(--color-accent-blue-dark); color: #fff; }
+.heat-tab.active::after { content: '\25BE'; margin-left: 7px; font-size: .8em; }            /* ▾ = open; click to close */
+.heat-title .title-hint { margin-left: 10px; min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heat-title .heat-tab { flex: 0 0 auto; }
+.thermal-layout #heatmap.heat-collapsed { height: auto; }
+#heatmap.heat-collapsed .map-box, #heatmap.heat-collapsed .hourly-view, #heatmap.heat-collapsed .heat-idle-msg, #heatmap.heat-collapsed .title-hint { display: none; }
+.hourly-view[hidden] { display: none; }
+.hourly-view { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 12px 8px; gap: 6px; }
+.hourly-maps { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.hourly-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.hourly-col { position: relative; }
+.hourly-head { display: inline-flex; align-items: baseline; gap: 5px; padding: 1px 8px; cursor: pointer; font: inherit; font-size: clamp(10px, .82vw, 14px); font-weight: 700; color: var(--color-navy-text);
+  background: transparent; border: 1px solid transparent; border-radius: 6px; }
+.hourly-head:hover { background: #fff; border-color: var(--border-input); }
+.hourly-head small { font-weight: 400; font-size: .92em; opacity: .75; }
+.hourly-head .hh-caret { font-size: .75em; opacity: .55; }
+.hourly-date { position: absolute; left: 50%; top: 20px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }   /* the date picker opens from the title */
+.hourly-canvas { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.hourly-canvas canvas { display: block; }
+.hourly-slide { flex: 0 0 auto; width: 100%; display: flex; align-items: center; gap: 8px; font-size: clamp(9px, .72vw, 12px); color: #4a5a6e; }
+.hourly-track { flex: 1; min-width: 0; position: relative; display: block; padding-bottom: 12px; }
+.hourly-slide .hourly-slider { display: block; width: 100%; margin: 0; height: 16px; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; --a: calc(8px + (100% - 16px) * 8 / 23); --b: calc(8px + (100% - 16px) * 20 / 23); }
+.hourly-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #e1e6ec 0 var(--a), #4a7fa8 var(--a) var(--b), #e1e6ec var(--b) 100%); }
+.hourly-slider::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #e1e6ec 0 var(--a), #4a7fa8 var(--a) var(--b), #e1e6ec var(--b) 100%); }
+.hourly-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--color-accent-blue-dark, #305674); border: 2px solid #fff; box-shadow: 0 0 0 1px #305674; }
+.hourly-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--color-accent-blue-dark, #305674); border: 2px solid #fff; box-shadow: 0 0 0 1px #305674; }
+.hourly-slide .hourly-slider { position: relative; z-index: 1; }
+/* the occupied hours (08:00 to 20:00): a dashed line at 8 and at 20, with the number next to it */
+.hourly-mark { position: absolute; top: -2px; height: 30px; left: calc(8px + (100% - 16px) * var(--h) / 23); border-left: 1.5px dashed #223043; pointer-events: none; }
+.hourly-mark i { position: absolute; left: 3px; bottom: 0; font-style: normal; font-size: clamp(8px, .66vw, 11px); line-height: 1; color: #223043; }
+.hourly-slide b { min-width: 3.2em; text-align: right; font-size: 1.2em; color: var(--color-navy-text); }
+.hourly-legend { flex: 0 0 auto; width: 46%; min-width: 300px; margin: 0 auto; display: flex; flex-direction: column; }
+.hourly-legend .legend-steps { order: 1; }
+.hourly-legend .legend-ticks { order: 2; height: clamp(14px, 1.1vw, 20px); }
+.hourly-legend .map-caption { order: 3; line-height: 1.1; }
+.hourly-legend .legend-steps i { height: clamp(6px, .5vw, 9px); }
+#heatmap.hourly-mode .map-box, #heatmap.hourly-mode .heat-idle-msg { display: none; }
+#heatmap.heat-idle .heat-idle-msg { top: 20%; }
+
+/* Intensity / Frequency panels: the map sits a bit to the left, the zoom buttons and the overview in the free column at the right;
+   thin colour bar, with the numbers and the caption below it */
+/* small panels: the map sits at exactly the same place with and without blinds; the zoom buttons and the overview are in the free column at the right of the panel */
+#result:not(.has-enlarged) #sub-panel-6 .map-canvas-wrap, #result:not(.has-enlarged) #sub-panel-7 .map-canvas-wrap { align-items: flex-start; }
+.panel:not(.is-enlarged) > .map-zoom { left: calc(var(--side-cx, 94%) - 11px); right: auto; }   /* midway between the edge of the map and the edge of the panel (draw() sets --side-cx) */
+.panel.zoomed:not(.is-enlarged) > .map-mini { top: 126px; left: calc(var(--side-cx, 94%) - 22px); right: auto; width: 44px; height: 44px; }
+#sub-panel-6 .map-legend, #sub-panel-7 .map-legend { display: flex; flex-direction: column; order: 2; }
+#sub-panel-6 .legend-steps, #sub-panel-7 .legend-steps { order: 1; }
+#sub-panel-6 .legend-ticks, #sub-panel-7 .legend-ticks { order: 2; height: clamp(14px, 1.1vw, 20px); }
+#sub-panel-6 .legend-steps i, #sub-panel-7 .legend-steps i { height: clamp(6px, .5vw, 9px); }
+#sub-panel-6 .map-caption, #sub-panel-7 .map-caption { order: 3; }
+#sub-panel-6 .map-box, #sub-panel-7 .map-box { gap: 2px; padding-top: 6px; padding-bottom: 6px; }
+/* enlarged map: room between the map and the colour scale */
+#result.has-enlarged .is-enlarged .map-box { gap: 22px; padding-top: 10px; padding-bottom: 10px; }
+
+/* a tab is open: a blue line goes around its content and joins the open tab, like a folder tab (not while the panel is collapsed) */
+#heatmap:not(.heat-collapsed) > .heat-title { border-bottom: 0; padding-bottom: 0; align-items: flex-end; }
+#heatmap:not(.heat-collapsed) .heat-tab { padding-bottom: 8px; }
+/* the open tab is a window tab: blue line over the top and down the sides, open at the bottom where it joins the content */
+#heatmap:not(.heat-collapsed) .heat-tab.active { z-index: 3; border: 2px solid var(--color-accent-blue-dark); border-bottom: 0; border-radius: 8px 8px 0 0; padding: 6px 14px 10px; margin-bottom: -2px; box-shadow: none; }
+#heatmap:not(.heat-collapsed) .heat-title .title-hint { align-self: center; margin-bottom: 8px; }
+#heatmap:not(.heat-collapsed) > .map-box, #heatmap:not(.heat-collapsed) > .hourly-view { margin: 0 10px 10px; border: 2px solid var(--color-accent-blue-dark); border-radius: 8px; }
+/* the first tab starts exactly above the left line of the content: one straight line down the left side */
+.thermal-layout #heatmap:not(.heat-collapsed) > .heat-title { padding-left: 10px; }
+#heatmap:not(.heat-collapsed) > .map-box, #heatmap:not(.heat-collapsed) > .hourly-view { border-top-left-radius: 0; }   /* square corner under the first tab: the tab joins the content in one straight line */
+.heat-title .title-hint:empty { display: none; }
+
+/* the glass wall of the building is a second canvas just outside each map (floor-plan.js: drawWall) */
+.map-canvas-wrap, .hourly-canvas { position: relative; }
+
+/* Comparison: the colour scales look like the ones of the Thermal Comfort tab (thin bar, numbers under it, caption last) */
+.cmp-option .map-legend { display: flex; flex-direction: column; order: 2; }
+.cmp-option .legend-steps { order: 1; }
+.cmp-option .legend-ticks { order: 2; height: clamp(14px, 1.1vw, 20px); }
+.cmp-option .legend-steps i { height: clamp(6px, .5vw, 9px); }
+.cmp-option .map-caption { order: 3; }
+.cmp-option .cmp-kpi { order: 4; }
+
+/* ---- Blinds (No / Yes) is the third box of the Design variables: the Frit panel moves down and the Building panel gets smaller ---- */
+#design-panel #sub-panel-13 { left: 1%; top: 26%; width: 98%; height: 9.5%; }
+#design-panel #sub-panel-2  { top: 36.5%; }
+#design-panel #building     { top: 76%; height: 23%; }
+
+/* Blinds = Yes: the maps are not zoomed, so the zoom buttons and the overview are gone and the maps use their space */
+#result.no-zoom .map-zoom, #result.no-zoom .map-mini { display: none !important; }
+#result:not(.has-enlarged) #sub-panel-6 { left: 0.5%;  width: 36.5%; }     /* the Affected area chart gets narrower, the two maps wider */
+#result:not(.has-enlarged) #sub-panel-7 { left: 37.5%; width: 36.5%; }
+#result:not(.has-enlarged) #sub-panel-8 { left: 74.5%; width: 25%; }
+
+/* ==== Design variables reorganised: DGU types, then ONE Frit panel (density buttons + facade picture), Brise soleil, Blinds,
+   and the Save option panel at the bottom. The Building panel took the old place of the Save panel, left of the heatmap. ==== */
+#design-panel #sub-panel   { top: 5%;    height: 9.5%; }
+#design-panel #sub-panel-2 {
+    left: 1%; top: 15.5%; width: 98%; height: 38.5%;
+    background: #fff; border: 1px solid var(--panel-border); border-radius: 12px; box-shadow: none;
+    padding: 4px clamp(12px, 1.5vw, 20px) 6px; gap: 2px;
+    container-type: size;
+}
+.thermal-layout #sub-panel-2 > .panel-title {
+    padding: 0; border: none; font-size: clamp(10px, .8vw, 14px); font-weight: 700; letter-spacing: 0; line-height: 1.15;
+    text-transform: none; color: var(--color-navy-text); white-space: nowrap; text-align: left;
+}
+#design-panel #sub-panel-2 #sub-panel-9 { position: static; display: flex; flex-direction: column; flex: 0 0 auto; height: 17cqh; padding: 0; background: none; border: 0; box-shadow: none; }
+#design-panel #sub-panel-2 .frit-pic {
+    position: relative; left: auto; top: auto; flex: 1 1 0; min-height: 0; height: auto; aspect-ratio: auto;
+    width: 97cqw; max-height: calc(97cqw * 0.6053 * 1.3); margin: 2px auto 0;
+}
+#design-panel #sub-panel-3  { top: 54.5%; height: 9.5%; }
+#design-panel #sub-panel-13 { top: 65%;   height: 9.5%; }
+#design-panel #sub-panel-12 {
+    left: 1%; top: 75.5%; width: 98%; height: 23.5%;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: clamp(4px, .5vw, 8px); gap: 0 clamp(4px, .5vw, 8px);
+}
+#design-panel #sub-panel-12 .panel-title { grid-column: 1 / -1; font-size: clamp(10px, .8vw, 14px); padding: 5px 4px; }
+#design-panel #sub-panel-12 .save-row,
+#design-panel #sub-panel-12 .save-row:nth-of-type(1),
+#design-panel #sub-panel-12 .save-row:nth-of-type(2) { margin: 0 0 clamp(3px, .5vh, 6px); flex: none; }
+#design-panel #sub-panel-12 .save-row:nth-of-type(1) { margin-left: clamp(4px, .5vw, 8px); }
+#design-panel #sub-panel-12 .save-row:nth-of-type(2) { margin-right: clamp(4px, .5vw, 8px); }
+#building { left: 25.1%; top: 56.6%; width: 12.4%; height: 43.4%; }
+
+/* Building a bit wider (to the right); the heatmap / hourly maps panel gets narrower */
+#building { width: 16%; }
+#heatmap  { left: 41.6%; width: 58.4%; }
+
+/* Bigger icons for the design variables; the Save options panel is smaller */
+#design-panel #sub-panel    { top: 5%;  height: 11%; }
+#design-panel #sub-panel-2  { top: 17%; height: 39%; }
+#design-panel #sub-panel-2 #sub-panel-9 { height: 20cqh; }
+#design-panel #sub-panel-3  { top: 57%; height: 11%; }
+#design-panel #sub-panel-13 { top: 69%; height: 11%; }
+#design-panel #sub-panel-12 { top: 81%; height: 18%; }
+#design-panel .opt-icon { max-height: 110px; }
+
+/* Save options: the name at the top, the three buttons at the bottom, the small text gets all the space in between */
+#design-panel #sub-panel-12 .panel-title { padding-top: 4px; padding-bottom: 4px; }
+#design-panel #sub-panel-12 .save-row { height: auto; align-self: stretch; padding: 4px clamp(5px, .5vw, 8px) 5px; gap: 0; justify-content: space-between; margin-bottom: 4px; }
+#design-panel #sub-panel-12 .save-head { flex: 1 1 auto; min-height: 0; margin: 0; justify-content: flex-start; gap: 1px; }
+#design-panel #sub-panel-12 .save-name { line-height: 1.1; }
+#design-panel #sub-panel-12 .save-head .save-info { margin: 0; line-height: 1.2; font-size: clamp(8.5px, .66vw, 12px); -webkit-line-clamp: 3; overflow: visible; }
+#design-panel #sub-panel-12 .save-actions { flex: none; margin-top: 3px; }
+#design-panel #sub-panel-12 .save-actions .save-btn { padding-top: 2px; padding-bottom: 2px; }
+#design-panel #sub-panel-2  { height: 38%; }
+#design-panel #sub-panel-3  { top: 56%; }
+#design-panel #sub-panel-13 { top: 68%; }
+#design-panel #sub-panel-12 { top: 80%; height: 19%; }
+/* Save options: name at the top, buttons at the bottom, the small text exactly in the middle between them */
+#design-panel #sub-panel-12 .save-head { display: contents; }
+#design-panel #sub-panel-12 .save-row { justify-content: space-between; }
+#design-panel #sub-panel-12 .save-head .save-info { flex: 0 0 auto; margin: 0; }
+#design-panel #sub-panel-12 .save-actions { margin-top: 0; }
+
+/* Blinds = Yes: the facade picture twice, blinds up (as it is) and blinds down (dark overlay); captions under them */
+#design-panel #sub-panel-2 .frit-pair {
+    flex: 1 1 0; min-height: 0; width: 97cqw; max-height: calc(97cqw * 0.6053 * 1.3); margin: 2px auto 0;
+    display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); column-gap: 8px; row-gap: 2px; position: relative;
+}
+#design-panel #sub-panel-2 .frit-pair .frit-pic { grid-column: 1; grid-row: 1; width: 100%; height: 100%; max-height: none; margin: 0; flex: none; }
+#design-panel #sub-panel-2 .frit-pair.is-blinds { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+#design-panel #sub-panel-2 .frit-pair.is-blinds .frit-pic-down { grid-column: 2; grid-row: 1; pointer-events: none; }
+.blinds-cap { display: none; text-align: center; font-size: clamp(9px, .7vw, 12px); font-weight: 700; color: var(--color-navy-text); }
+.frit-pair.is-blinds .blinds-cap { display: block; grid-row: 2; }
+.blinds-cap.cap-up { grid-column: 1; }
+.blinds-cap.cap-down { grid-column: 2; }
+.frit-pic-down .frit-badge { display: none; }
+.blinds-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: rgba(10, 14, 22, .82); }   /* a plain dark layer over everything (the frit too), the blinds-down picture is clearly darker, the frit still shows */
+/* Blinds = No: the picture keeps the height it has with blinds (the caption row stays, only invisible) */
+#design-panel #sub-panel-2 .frit-pair { grid-template-rows: minmax(0, 1fr) auto; }
+.frit-pair:not(.is-blinds) .blinds-cap.cap-up { display: block; grid-row: 2; visibility: hidden; }
+
+/* Affected area (Thermal Comfort tab): the chart in the middle of its panel, bigger text */
+#sub-panel-8 .map-box { justify-content: center; }
+#sub-panel-8 #affectedChart { flex: 0 0 auto; width: 100%; aspect-ratio: 380 / 370; }
+
+/* the open tab's rectangle (hourly maps / heatmap) is white, like the Intensity and Frequency panels */
+#heatmap:not(.heat-collapsed) > .map-box, #heatmap:not(.heat-collapsed) > .hourly-view { background: #fff; }
+
+/* with two pictures side by side each is half as wide: the frit dots keep the size they have in the single picture */
+.frit-pair.is-blinds .frit-pic { --du: 2cqw; }
+
+/* Comparison: the design summary is on the same line as the saved state (it wraps under it when it is long) */
+
+/* Comparison: the design summary (grey) under the saved state */
+.cmp-save { gap: 2px; }
+.cmp-sum { font-size: clamp(9px, .68vw, 12px); line-height: 1.25; color: var(--text-faint); }
+.cmp-sum .save-diff { background: none; color: var(--color-navy-text); font-weight: 700; }   /* differs from the other option */
+
+/* Comparison: Views out, Intensity, Frequency and Affected area are centred in their panels; the Frit density variable sits on top of the picture */
+.cmp-option .cmp-views .map-box, .cmp-option .cmp-int .map-box, .cmp-option .cmp-freq .map-box, .cmp-option .cmp-aff .map-box { justify-content: center; }
+.cmp-option .cmp-views .map-canvas-wrap, .cmp-option .cmp-int .map-canvas-wrap, .cmp-option .cmp-freq .map-canvas-wrap {
+    flex: 0 1 auto; width: 100%; aspect-ratio: 38 / 37; min-height: 0;
+}
+.cmp-frit { flex: none; margin: 0 -12px; display: flex; justify-content: center; }   /* as wide as the variable boxes: out into the map box's side padding */
+.cmp-frit .cmp-var-box { flex: none; margin: 0 auto 6px; }   /* size set by comparison.js (= the other variable boxes) */
+.cmp-option .opt-icon { max-height: clamp(44px, 4vw, 80px); }
+
+/* Comparison: the Frit density variable and the picture are together at the top; the maps and the chart start at the height of the picture */
+.cmp-option .cmp-views .map-box { justify-content: flex-start; }
+.cmp-option .cmp-int .map-box, .cmp-option .cmp-freq .map-box, .cmp-option .cmp-aff .map-box { justify-content: flex-start; padding-top: calc(8px + var(--map-drop, 0px)); }
+
+/* Comparison: the maps fill the height between the picture's top and the legend; legend and caption at the bottom of the panel */
+.cmp-option .cmp-int .map-canvas-wrap, .cmp-option .cmp-freq .map-canvas-wrap {
+    flex: 1 1 0; aspect-ratio: auto; width: 100%; min-height: 0; align-items: flex-start;
+}
+/* (the number under the maps is not shown: its empty row is gone, the maps get its height) */
+.cmp-option .cmp-kpi { display: none; }
+.cmp-option .cmp-int .map-box, .cmp-option .cmp-freq .map-box { gap: 3px; padding-bottom: 4px; }
+
+/* Comparison: the picture is as tall as the maps (its bottom edge in line with the bottom of the maps; comparison.js sets --pic-h) */
+.cmp-option .cmp-pic { height: var(--pic-h, calc(100cqw * 37 / 38)); aspect-ratio: auto; }
+.cmp-option .cmp-views .map-canvas-wrap { align-items: flex-start; }   /* the picture stays at the top of its box when it is shortened */
+/* Comparison: more air between the maps and their legend; the legend sits right at the bottom of the panel */
+.cmp-option .cmp-int .map-box, .cmp-option .cmp-freq .map-box { padding-bottom: 0; }
+.cmp-option .cmp-int .map-legend, .cmp-option .cmp-freq .map-legend { margin-top: 26px; }   /* (room for the badge under the map when Blinds = Yes) */
+.cmp-option .cmp-int .map-caption, .cmp-option .cmp-freq .map-caption { margin-bottom: 6px; }
+
+/* Comparison, Blinds = Yes: the picture twice side by side, with the captions under it */
+.cmp-option .cmp-views .map-canvas-wrap.is-blinds { gap: 8px; }
+.cmp-option .cmp-views .map-canvas-wrap.is-blinds .cmp-pic { width: calc((100cqw - 8px) / 2); }
+.cmp-option .cmp-views .map-canvas-wrap.is-blinds .frit-pic { --du: 2cqw; }
+.cmp-pic-down { pointer-events: none; }
+.cmp-pic-down .frit-badge { display: none; }
+.cmp-pic-caps { position: absolute; left: 0; right: 0; top: calc(var(--pic-h, 200px) + 3px); display: flex; gap: 8px; font-size: clamp(9px, .7vw, 12px); font-weight: 700; color: var(--color-navy-text); text-align: center; }
+.cmp-pic-caps span { flex: 1; }
+/* Blinds = Yes: the maps need room for the shading badges at their sides, so their boxes use the full width of the panel */
+
+
+/* ---- Explanation card of the frequency of shading deployment (shading-explain.js) ---- */
+.sd-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(34, 48, 67, .28); display: flex; align-items: center; justify-content: center; }
+.sd-overlay[hidden] { display: none; }
+.sd-card { position: relative; width: min(360px, 92vw); max-height: 94vh; overflow: auto; padding: 18px 20px 16px; border-radius: 14px;
+    background: #f5f8fc; border: 1px solid #d5dfeb; box-shadow: 0 14px 40px rgba(34, 48, 67, .4); color: #4a5a6e; }
+.sd-close { position: absolute; right: 10px; top: 6px; border: 0; background: transparent; font-size: 24px; line-height: 1; color: #6b7a8d; cursor: pointer; }
+.sd-kicker { font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: #8a94a0; }
+.sd-title { margin: 3px 0 2px; font-size: 22px; line-height: 1.15; color: #223043; }
+.sd-sub { font-size: 13px; font-weight: 700; color: #2e8b57; }
+.sd-rule { border: 0; border-top: 1px solid #d5dfeb; margin: 10px 0 12px; }
+.sd-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.sd-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.sd-steps p { margin: 0 0 6px; font-size: 14px; line-height: 1.35; }
+.sd-steps b { color: #223043; }
+.sd-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #2d4a63; color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.sd-bar { display: flex; height: 26px; border: 1px solid #8a94a0; border-radius: 4px; overflow: hidden; background: #b9c0cb; }
+.sd-bar i { display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 700; font-size: 12px; color: #223043; white-space: nowrap; }
+.sd-bar .sd-grey { background: #b9c0cb; }
+.sd-bar .sd-down { background: repeating-linear-gradient(135deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 55%, #fff) 5px 9px); color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.55); }
+.sd-calc { font-size: 16px !important; color: #223043; }
+.sd-big { font-size: 46px; font-weight: 800; line-height: 1.05; margin: 2px 0 6px; }
+.sd-pill { display: inline-block; padding: 3px 12px; border-radius: 999px; border: 1.5px solid var(--c); color: var(--c); background: #fff; font-weight: 700; font-size: 13px; }
+.sd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 12px; }
+.sd-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sd-scale { margin-top: 6px; }
+.sd-sw { width: 14px; height: 12px; border: 1px solid #8a94a0; display: inline-block; }
+.sd-sw-down { background: repeating-linear-gradient(135deg, #4a5a6e 0 3px, #cfd6df 3px 6px); }
+.sd-sw-up { background: #b9c0cb; }
+.sd-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+
+/* small panels: the zoom buttons sit at the bottom of the free column at the right of the map, close to the legend; the overview is above them */
+.panel:not(.is-enlarged) > .map-zoom { top: auto; bottom: 64px; }
+.panel.zoomed:not(.is-enlarged) > .map-mini { top: auto; bottom: 144px; }
+
+/* the Building title is as large as the Results title */
+.thermal-layout #building > .panel-title { font-size: clamp(12px, 1vw, 17px); letter-spacing: .5px; line-height: normal; padding: 8px 12px; }
+
+/* the title bar of the hourly / heatmap panel is as high as the Results title (the text sits at the same height) */
+#heatmap:not(.heat-collapsed) > .heat-title { padding-top: 0; }
+#heatmap:not(.heat-collapsed) .heat-tab { padding: 7px 14px 9px; }
+#heatmap:not(.heat-collapsed) .heat-tab.active { padding: 6px 14px 11px; }
+#heatmap:not(.heat-collapsed) .heat-title .title-hint { margin-bottom: 9px; }
+/* ... and its text is a little smaller than the Results title (the bar keeps its height) */
+#heatmap .heat-tab { font-size: clamp(10.5px, .82vw, 14.5px); line-height: clamp(16px, 1.1vw, 21px); }
+#heatmap .heat-title .title-hint { font-size: clamp(10px, .72vw, 13px); }
+
+/* Comparison: Intensity and Frequency are the important maps, so they get more width; the Affected area chart is narrower */
+.cmp-option .cmp-limit { width: 17.6%; }
+.cmp-option .cmp-vars  { width: 17.6%; }
+.cmp-option .cmp-views { left: 20.9%; width: 18.2%; }
+.cmp-option .cmp-int   { left: 39.6%; width: 20.9%; }
+.cmp-option .cmp-freq  { left: 61%;   width: 20.9%; }
+.cmp-option .cmp-aff   { left: 82.4%; width: 17.6%; }
+
+
+/* Comparison: the shading badges (Blinds = Yes) reach out of the map's box, so the maps are exactly where they are without blinds */
+.cmp-option .cmp-int .map-canvas-wrap, .cmp-option .cmp-freq .map-canvas-wrap, .cmp-option .cmp-views .map-canvas-wrap { overflow: visible; }   /* (the captions under the picture too) */
+
+/* Comparison: the Affected area chart is taller (more room for the bars) and uses the full width of its panel */
+.cmp-option .cmp-aff-chart { aspect-ratio: 38 / 37; }
+.cmp-option .cmp-aff .map-box { padding-left: 4px; padding-right: 4px; margin-left: -10px; margin-right: -10px; }   /* the chart uses the panel's side padding too */
+
+/* "?" button in the titles of the Intensity / Frequency / Affected area panels (metric-explain.js) */
+.cmp-int > .panel-title, .cmp-freq > .panel-title, .cmp-aff > .panel-title { position: relative; }
+.panel-title .help-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; width: 24px; height: 24px; padding: 0;
+  border: 1px solid var(--border-input); background: #fff; color: var(--color-navy-text); border-radius: 50%; font: inherit; font-size: 14px; font-weight: 700; line-height: 1; }
+.panel-title .help-btn:hover { background: #f2f6fa; border-color: var(--color-accent-blue-dark); }
+#sub-panel-6 .help-btn, #sub-panel-7 .help-btn { right: 44px; }        /* next to the enlarge button */
+.sd-strip { display: flex; height: 18px; margin-top: 6px; border: 1px solid #8a94a0; border-radius: 3px; overflow: hidden; }
+.sd-strip i { flex: 1; }
+.sd-strip-l { display: flex; justify-content: space-between; font-size: 10.5px; color: #6b7a8d; margin-top: 2px; }
+.sd-note { font-size: 12px !important; color: #6b7a8d; }
+.sd-bar i { overflow: hidden; }
+.sd-two { display: flex; gap: 22px; font-size: 38px; }
+.sd-two small { display: block; font-size: 11px; font-weight: 600; color: #6b7a8d; line-height: 1.2; }
+
+/* the "?" button has the shape of the enlarge button (rounded rectangle) */
+.panel-title .help-btn { width: 26px; height: 24px; border-radius: 6px; font-size: 14px; }
+
+/* the explanation cards are larger */
+.sd-card { width: min(520px, 94vw); padding: 24px 28px 22px; border-radius: 16px; }
+.sd-close { right: 14px; top: 8px; font-size: 30px; }
+.sd-kicker { font-size: 12px; }
+.sd-title { font-size: 28px; margin: 4px 0 3px; }
+.sd-sub { font-size: 16px; }
+.sd-rule { margin: 14px 0 16px; }
+.sd-steps { gap: 18px; }
+.sd-steps li { gap: 16px; }
+.sd-steps p { font-size: 16.5px; margin-bottom: 8px; }
+.sd-n { width: 34px; height: 34px; font-size: 17px; }
+.sd-bar { height: 32px; }
+.sd-bar i { font-size: 14px; }
+.sd-calc { font-size: 19px !important; }
+.sd-big { font-size: 58px; }
+.sd-pill { font-size: 15px; padding: 4px 14px; }
+.sd-legend { font-size: 14px; gap: 6px 18px; margin-top: 14px; }
+.sd-sw { width: 16px; height: 14px; }
+.sd-dot { width: 13px; height: 13px; }
+.sd-strip { height: 22px; }
+.sd-strip-l { font-size: 12.5px; }
+.sd-note { font-size: 14px !important; }
+.sd-two { font-size: 46px; }
+.sd-two small { font-size: 13px; }
+
+/* "?" next to the word Limit (Thermal Comfort and Comparison) */
+.help-btn.help-inline { position: static; transform: none; flex: none; display: inline-flex; align-items: center; justify-content: center; margin-left: 8px; width: 26px; height: 24px; font-size: 14px; cursor: pointer; padding: 0; border: 1px solid var(--border-input); background: #fff; color: var(--color-navy-text); border-radius: 6px; font-family: inherit; font-weight: 700; line-height: 1; }
+.help-btn.help-inline:hover { background: #f2f6fa; border-color: var(--color-accent-blue-dark); }
+.sd-choices { display: flex; gap: 10px; flex-wrap: wrap; }
+.sd-choice { --c: #8a94a0; color: #6b7a8d; background: #fff; }
+.sd-choice.is-on { --c: #2d4a63; background: #2d4a63; color: #fff; }
+
+/* hourly maps: the scale and its title on one line */
+.hourly-legend { flex-direction: row; align-items: center; justify-content: center; width: auto; min-width: 0; gap: 14px; }
+.hourly-legend .map-legend { flex: 0 0 clamp(260px, 26vw, 460px); }
+.hourly-legend .map-caption { order: 0; flex: none; white-space: nowrap; margin: 0 0 -3px; align-self: flex-end; padding: 0; }
+
+/* hourly maps: the date on the left of each map, the hour slider (vertical) on its right */
+.hourly-col { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); align-items: stretch; column-gap: 4px; }
+.hourly-col > .hourly-head { grid-column: 1; grid-row: 1; align-self: center; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; padding: 8px 2px; gap: 8px; }
+.hourly-col > .hourly-canvas { grid-column: 2; grid-row: 1; }
+.hourly-col > .hourly-slide { grid-column: 3; grid-row: 1; width: auto; flex-direction: column; align-items: center; gap: 6px; padding: 2px 0; }
+.hourly-slide > span:first-child { display: none; }                       /* the word "Hour" */
+.hourly-slide b { order: -1; min-width: 0; text-align: center; font-size: 1.1em; }
+.hourly-slide .hourly-track { flex: 1; min-height: 0; width: 46px; padding: 0; display: block; }
+.hourly-slide .hourly-slider { writing-mode: vertical-lr; direction: rtl; position: absolute; left: 0; top: 0; width: 16px; height: 100%; --a: calc(8px + (100% - 16px) * 8 / 23); --b: calc(8px + (100% - 16px) * 20 / 23); }
+.hourly-slider::-webkit-slider-runnable-track { width: 6px; height: auto; background: linear-gradient(to top, #e1e6ec 0 var(--a), #4a7fa8 var(--a) var(--b), #e1e6ec var(--b) 100%); }
+.hourly-slider::-webkit-slider-thumb { margin-top: 0; margin-left: -5px; }
+.hourly-slide .hourly-mark { top: auto; left: 0; width: 28px; height: 0; bottom: calc(8px + (100% - 16px) * var(--h) / 23); border-left: 0; border-top: 1.5px dashed #223043; }
+.hourly-slide .hourly-mark i { left: 31px; bottom: -4px; }
+.hourly-slide .hourly-track { width: 34px; }
+.hourly-slide .hourly-mark { width: 22px; }
+.hourly-slide .hourly-mark i { left: 24px; }
+.hourly-col { column-gap: 0; }
+.hourly-col > .hourly-head { padding: 8px 0; gap: 6px; }
+.hourly-maps { gap: 4px; }
+
+/* hourly maps (again): the date on top of each map, the hour slider on its left, a thin dashed line between the maps */
+.hourly-col { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 2px; row-gap: 3px; padding: 0 6px; }
+.hourly-col > .hourly-head { grid-column: 1 / -1; grid-row: 1; justify-self: center; align-self: start; writing-mode: horizontal-tb; transform: none; padding: 1px 8px; gap: 5px; }
+.hourly-col > .hourly-slide { grid-column: 1; grid-row: 2; }
+.hourly-col > .hourly-canvas { grid-column: 2; grid-row: 2; }
+.hourly-maps { gap: 0; }
+.hourly-col + .hourly-col { border-left: 1px dashed #aeb9c6; }
+
+/* hour slider: 0 at the top, the end of the day at the bottom; tighter columns so the circles can be larger */
+.hourly-slide .hourly-slider { direction: ltr; }
+.hourly-slider::-webkit-slider-runnable-track { background: linear-gradient(to bottom, #e1e6ec 0 var(--a), #4a7fa8 var(--a) var(--b), #e1e6ec var(--b) 100%); }
+.hourly-slide .hourly-mark { bottom: auto; top: calc(8px + (100% - 16px) * var(--h) / 23); }
+.hourly-slide .hourly-mark i { bottom: auto; top: -4px; }
+.hourly-slide .hourly-track { width: 30px; }
+.hourly-slide .hourly-mark { width: 20px; }
+.hourly-slide .hourly-mark i { left: 22px; }
+.hourly-col { padding: 0 3px; column-gap: 0; }
+
+/* even narrower slider column: the hour and the 8 / 20 labels reach over the empty corner of the circle's box */
+.hourly-col > .hourly-slide { position: relative; width: 16px; padding-top: 18px; z-index: 2; }
+.hourly-slide b { position: absolute; top: 0; left: 0; white-space: nowrap; text-align: left; }
+.hourly-slide .hourly-track { width: 16px; }
+.hourly-slide .hourly-mark { width: 14px; }
+.hourly-slide .hourly-mark i { left: 17px; }
+.hourly-col { padding: 0 2px; }
+.hourly-view { padding: 4px 12px 5px; gap: 2px; }
+.hourly-col { row-gap: 1px; }
+
+/* the tab that is not open gets a thin outline, so it reads as a tab */
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active) { border: 1px solid #aebccb; border-bottom: 0; border-radius: 8px 8px 0 0; margin-left: 4px; }
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active):hover { border-color: var(--color-accent-blue-dark); }
+
+/* the tab that is not open: a closed, rounded outline (all four sides), in the blue of the open tab */
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active) { border: 1.5px solid var(--color-accent-blue-dark); border-radius: 8px; margin-left: 6px; margin-bottom: 4px; padding-top: 5px; padding-bottom: 6px; align-self: flex-end; }
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active):hover { background: #fff; color: var(--color-accent-blue-dark); }
+
+/* the tab that is not open: its outline (left, top, right) runs down into the panel's border */
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active) { border: 1.5px solid var(--color-accent-blue-dark); border-bottom: 0; border-radius: 8px 8px 0 0; margin: 0 0 -2px 6px; padding: 6px 14px 11px; align-self: auto; z-index: 3; }
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active) { margin-left: 0; border-width: 2px; border-bottom: 0; }   /* touches the open tab: one continuous top line */
+/* the two tabs share one flat top line: the corners where they meet are square */
+#heatmap:not(.heat-collapsed) .heat-tab[data-tab="hourly"] { border-top-right-radius: 0; }
+#heatmap:not(.heat-collapsed) .heat-tab[data-tab="heatmap"] { border-top-left-radius: 0; }
+#heatmap:not(.heat-collapsed) > .heat-title { gap: 0; }          /* the tabs touch, like tabs in a file explorer */
+#heatmap:not(.heat-collapsed) .heat-title .title-hint { margin-left: 10px; }
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active) { border-width: 1px; border-color: #b4bfcb; border-bottom: 0; }   /* thin, grey outline for the tab that is not open */
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active):hover { border-color: #8a99ab; }
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active) { padding-top: 7px; }   /* (1 px border instead of 2: same total height as the open tab, so the top lines align) */
+#heatmap:not(.heat-collapsed) .heat-tab:not(.active) { align-self: stretch; }   /* always exactly as tall as the open tab */
+
+/* the hour text follows the knob; the scale runs from 0 (top) to 24 (bottom) */
+.hourly-col > .hourly-slide { padding-top: 0; --p: .5; }
+.hourly-slide b { top: calc(8px + (100% - 16px) * var(--p)); left: 19px; transform: translateY(-50%); z-index: 3; padding: 1px 4px; background: rgba(255, 255, 255, .92); border-radius: 4px; pointer-events: none; font-size: 1em; }
+.hourly-slide .hourly-mark i { color: #4a5a6e; }
+.hourly-slide .hourly-mark.near-knob { visibility: hidden; }
+.hourly-slide .hourly-end { border-top: 0; }                  /* 0 and 24: a number, no dashed line */
+.hourly-slide .hourly-end i { left: 19px; }
+.hourly-col > .hourly-canvas { margin-left: 14px; }              /* room for the hour beside the knob: the map is a little to the right */
+.hourly-slide b { left: 20px; padding: 1px 3px; }
+.hourly-col > .hourly-canvas { margin-left: 6px; }
+
+/* "Hour" above each slider, so it is clear what the slider is */
+.hourly-col > .hourly-slide { margin-top: 15px; }
+.hourly-slide > span:first-child { display: block; position: absolute; top: -15px; left: 0; line-height: 14px; font-size: clamp(9.5px, .74vw, 12px); font-weight: 700; color: var(--color-navy-text); white-space: nowrap; pointer-events: none; }
+
+/* "?" inside the Hourly intensity maps tab */
+.heat-tab .help-btn.help-tab { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 8px; vertical-align: middle; border: 1px solid var(--border-input); border-radius: 6px; background: #fff; color: var(--color-navy-text); font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; letter-spacing: 0; text-transform: none; }
+.heat-tab .help-btn.help-tab:hover { background: #f2f6fa; border-color: var(--color-accent-blue-dark); }
+.heat-tab.active .help-btn.help-tab { border-color: rgba(255, 255, 255, .7); }
+.heat-tab.active .help-btn.help-tab:hover { border-color: #fff; }
+.heat-tab[data-tab="hourly"]::after { content: none; }                  /* (the ▾ of the open tab is a real element here, so the "?" can come after it) */
+.heat-tab .tab-caret { display: none; margin-left: 7px; font-size: .8em; }
+.heat-tab.active .tab-caret { display: inline; }
+.heat-tab { transition: background-color .2s ease, color .2s ease, border-color .2s ease; }   /* (not the width: it follows the text, e.g. when the "?" is added) */
+.heat-tab .help-btn.help-tab { position: static; transform: none; right: auto; top: auto; }
+.heat-tab.active::after { content: none; }             /* no ▾ next to the tab names */
+.heat-tab .tab-caret, .heat-tab.active .tab-caret { display: none; }
+.sd-card .sd-diagram { display: block; width: 100%; height: auto; margin: 4px 0 10px; }
+.sd-steps.sd-short { gap: 8px; }
+.sd-steps.sd-short li { align-items: center; }
+.sd-steps.sd-short p, .sd-steps.sd-short div { font-size: 14px; line-height: 1.35; }
+.sd-kicker.sd-kicker-big { font-size: 19px; letter-spacing: 1.6px; color: #223043; margin-bottom: 4px; }
+.sd-sub.sd-sub-grey { color: #4a5a6e; font-weight: 400; font-size: 15px; line-height: 1.4; }
+
+/* every help pop-up uses the style of the hourly one: a large dark heading, a regular grey sub line */
+.sd-kicker { font-size: 19px; letter-spacing: 1.6px; color: #223043; margin-bottom: 4px; }
+.sd-sub { color: #4a5a6e; font-weight: 400; font-size: 15px; line-height: 1.4; }
+.sd-map { display: block; width: 62%; max-width: 300px; height: auto; margin: 8px auto 4px; border: 1px solid #8a94a0; border-radius: 3px; }
+
+/* all help pop-ups: the step text is as large as in the hourly one */
+.sd-steps p, .sd-steps li > div { font-size: 14px; line-height: 1.35; }
+.sd-steps p { margin-bottom: 6px; }
+.sd-steps { gap: 14px; }
+.sd-numap { display: flex; align-items: center; gap: 14px; margin: 6px 0 4px; }
+.sd-numap .sd-map { flex: 1 1 0; width: auto; min-width: 0; max-width: 270px; margin: 0; }
+.sd-big.sd-big-s { flex: 0 0 auto; font-size: 32px; line-height: 1.05; margin: 0; }
+.sd-big.sd-big-s small { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #6b7a8d; }
+
+/* Frequency panel: the button for the detailed colour scale (left of the title) */
+/* the detail button sits close to the Frequency colour scale: left, just above it */
+.detail-row { order: 1; height: 0; position: relative; overflow: visible; }
+/* (again) in the title of the Frequency panel, next to the "?" */
+.sd-pair { display: flex; gap: 14px; margin-top: 6px; }
+.sd-pair figure { flex: 1 1 0; min-width: 0; margin: 0; }
+.sd-pair .sd-map { width: 100%; max-width: none; margin: 0; }
+.sd-pair .sd-strip { height: 14px; }
+.sd-pair .sd-strip-l { font-size: 10px; }
+.sd-pair figcaption { margin-top: 4px; text-align: center; font-size: 13px; font-weight: 700; color: var(--color-navy-text); }
+
+/* help pop-ups: wider, so they fit without scrolling */
+.sd-card { width: min(720px, 96vw); max-height: none; overflow: visible; padding: 22px 30px 20px; }
+.sd-card .sd-diagram { max-width: 540px; margin-left: auto; margin-right: auto; }
+.sd-pair { max-width: 560px; margin-left: auto; margin-right: auto; }
+.sd-numap .sd-map { max-width: 250px; }
+.sd-map { max-width: 260px; }
+/* the Frequency card has the most steps: two columns, so it fits without scrolling */
+.sd-card.sd-cols { width: min(900px, 96vw); }
+.sd-cols .sd-steps { display: block; columns: 2; column-gap: 36px; }
+.sd-cols .sd-steps li { break-inside: avoid; margin-bottom: 16px; }
+.sd-cols .sd-pair { max-width: none; }
+.sd-cols .sd-big { font-size: 44px; }
+.sd-overlay { overflow: auto; align-items: safe center; }          /* (only if a screen is too small for a card) */
+@media (max-height: 820px) {
+  .sd-card { padding-top: 16px; padding-bottom: 14px; }
+  .sd-card .sd-diagram { max-width: 430px; }
+  .sd-map, .sd-numap .sd-map { max-width: 190px; }
+  .sd-steps { gap: 10px; }
+  .sd-big { font-size: 40px; }
+  .sd-big.sd-big-s { font-size: 30px; }
+}
+.sd-key { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border: 1px solid var(--border-input); border-radius: 5px; background: #fff; color: var(--color-navy-text); font-size: 12px; font-weight: 700; line-height: 1; vertical-align: 1px; }
+/* icons instead of text: zoom, move, enlarge, reset */
+.sd-icons { display: flex; gap: 12px; }
+.sd-icon { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.sd-icon svg { width: 44px; height: 44px; padding: 9px; box-sizing: border-box; border: 1px solid var(--border-input); border-radius: 10px; background: #fff; fill: none; stroke: var(--color-navy-text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sd-icon b { font-size: 13px; color: var(--color-navy-text); margin-top: 3px; }
+.sd-icon small { font-size: 11px; color: #6b7a8d; line-height: 1.2; }
+/* the Detail button as it looks in the panel title, for the help text */
+.sd-btn { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 1px solid var(--border-input); border-radius: 6px; background: #fff; color: var(--color-navy-text); font-size: 12px; font-weight: 700; line-height: 1; vertical-align: middle; letter-spacing: 0; text-transform: none; }
+/* help icons: the buttons that exist on the map look like the real ones; the mouse actions are drawn plain (no box) */
+.sd-icon svg { all: unset; }
+.sd-vis { display: flex; align-items: center; justify-content: center; gap: 5px; height: 36px; }
+.sd-vis .sd-g { width: 30px; height: 30px; fill: none; stroke: var(--color-navy-text); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sd-chip { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid var(--border-input); border-radius: 6px; background: #fff; color: var(--color-navy-text); font-size: 15px; font-weight: 700; line-height: 1; }
+.sd-chip.sd-chip-w { width: 26px; }
+.sd-hl { margin: 2px 0 6px; padding: 6px 10px; border-left: 3px solid var(--color-accent-blue-dark); background: #eaf1f7; border-radius: 0 6px 6px 0; }
+
+/* Tab "Thermal comfort: proper method": the two pictures that explain the concept */
+.concept-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 2px; }
+.concept-panel { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px; background: #fff; }
+.concept-panel img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.concept-layout { margin: 0 clamp(10px, 8vw, 200px); padding: 0; }
+.concept-panel { padding: 10px; }
+.concept-panel img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; }
+
+/* Tab "Thermal comfort: proper method" (components/concept/concept.js): two cards in the style of the help pop-ups */
+.concept-layout { grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
+.concept-card { position: relative; min-width: 0; min-height: 0; overflow: auto; padding: 22px 30px 20px; background: #fff; border-radius: 16px; }
+.concept-card .cn-svg { display: block; width: 100%; height: auto; max-width: 640px; margin: 4px auto 12px; }
+.concept-card .sd-steps { max-width: 620px; margin: 0 auto; }
+.concept-card .sd-steps li { align-items: center; }
+.concept-card .cn-lead { margin: 10px auto 0; max-width: 620px; font-size: 14px; color: #4a5a6e; }
+.concept-card .sd-hl { max-width: 620px; margin: 12px auto 0; font-size: 14px; line-height: 1.35; }
+.concept-card .sd-rule { margin: 10px 0 12px; }
+
+/* Concept tab, second layout: one card per row (the DSC picture with its text needs the width), the page scrolls if the window is short */
+.concept-layout { grid-template-columns: 1fr; grid-auto-rows: max-content; overflow-y: auto; align-content: start; }
+.concept-card { overflow: visible; }
+.concept-card .cn-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px; align-items: start; }
+.concept-card .cn-cols:has(.cn-col-wide) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.concept-card .cn-col { min-width: 0; }
+.concept-card .cn-col .cn-svg { max-width: none; }
+.concept-card .cn-col .sd-steps, .concept-card .cn-col .cn-lead, .concept-card .cn-col .sd-hl { max-width: none; }
+.concept-card .cn-col-wide .cn-svg { margin-top: 24px; }
+.concept-card .cn-cols:not(:has(.cn-col-wide)) .cn-col:first-child .cn-svg { max-width: 560px; margin-left: 0; }
+.concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { max-width: 580px; }
+.concept-card .cn-lead-r { margin: 0 0 8px; font-size: 15px; text-align: center; }
+.concept-card .cn-col-wide .cn-svg { margin-top: 6px; }
+.concept-card .cn-col-wide { padding-top: 14px; }
+.concept-card .cn-cols:not(:has(.cn-col-wide)) { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); }
+
+/* Concept tab: the proper-assessment pictures (assets/concept-*.png), one cell each */
+.cn-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; align-items: start; }
+.cn-cell { margin: 0; min-width: 0; }
+.cn-cell img { display: block; width: 100%; height: 190px; object-fit: contain; object-position: center bottom; }
+.cn-cell figcaption { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; font-size: 14px; line-height: 1.35; color: #4a5a6e; }
+.cn-cell figcaption b { color: #223043; }
+.cn-cell figcaption .sd-n { flex: none; }
+.cn-grid-hl { grid-column: 3 / span 2; align-self: center; margin: 0; }
+
+/* Concept tab, back to two cards side by side (DSC on the left, proper assessment on the right) */
+.concept-layout { grid-template-columns: 1fr 1fr; grid-auto-rows: auto; align-content: stretch; overflow-y: auto; }
+.concept-card .cn-cols, .concept-card .cn-cols:has(.cn-col-wide), .concept-card .cn-cols:not(:has(.cn-col-wide)) { display: block; }
+.concept-card .cn-col-wide { padding-top: 0; }
+.concept-card .cn-col .cn-svg, .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { max-width: 640px; margin: 4px auto 10px; }
+.concept-card .cn-col-wide .cn-svg { margin-top: 12px; }
+.concept-card .cn-lead-r { margin: 6px 0 8px; }
+.cn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 26px; }
+.cn-cell img { height: 150px; }
+.cn-grid-hl { grid-column: 1 / -1; }
+
+/* Concept tab, proper assessment as a table: Oversimplified | Proper, with the "Real life" row below */
+.cn-tab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto repeat(3, 1fr) auto auto; font-size: 14px; color: #4a5a6e; }
+.cn-th { text-align: center; font-weight: 700; font-size: 15px; color: #223043; padding: 6px 0 8px; border-bottom: 1px dashed #8a97a6; }
+.cn-c1 { grid-column: 1; } .cn-c2 { grid-column: 2; border-left: 1px solid #c6cfd8; }
+.cn-avg { grid-column: 1; grid-row: 2 / span 3; }
+.cn-r1 { grid-column: 2; grid-row: 2; } .cn-r2 { grid-column: 2; grid-row: 3; } .cn-r3 { grid-column: 2; grid-row: 4; }
+.cn-r1, .cn-r2, .cn-r3 { border-left: 1px solid #c6cfd8; }
+.cn-r1, .cn-r2 { border-bottom: 1px dashed #b4bfcb; }
+.cn-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 6px; padding: 8px 4px; min-height: 0; }
+.cn-row img { display: block; width: 100%; max-height: 138px; object-fit: contain; }
+.cn-avg img { max-height: 250px; }
+.cn-lab b { display: block; color: #223043; font-size: 14px; line-height: 1.2; }
+.cn-lab span { display: block; margin-top: 3px; font-size: 12px; line-height: 1.25; color: #6b7a8d; }
+.cn-real { grid-row: 5; border-top: 3px dotted #8a97a6; margin-top: 8px; padding-top: 12px; }
+.cn-real img { max-height: 150px; }
+.cn-story { grid-row: 6; margin: 4px 0 0; padding: 6px 12px 0; line-height: 1.4; font-size: 14px; }
+.cn-story b { color: #223043; }
+
+/* Concept tab: the with / without DSC picture (components + live text) */
+.cn-eff { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; font-size: 13px; color: #4a5a6e; }
+.cn-eff-col { padding: 0 8px; text-align: center; }
+.cn-eff-r { border-left: 1px dashed #8a97a6; }
+.cn-eff-h { font-size: 15px; color: #223043; }
+.cn-eff-s { font-size: 12.5px; line-height: 1.3; margin-top: 2px; }
+.cn-eff-col b { font-weight: 700; color: #223043; }
+.cn-eff-p { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 10px; }
+.cn-eff-p img { display: block; width: 46%; height: auto; }
+.cn-eff-leg { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: flex-end; gap: 12px; margin-top: 6px; font-size: 13px; line-height: 1.2; }
+.cn-eff-m { display: flex; justify-content: space-between; font-style: normal; font-size: 12px; margin-bottom: 2px; }
+.cn-eff-m i { font-style: normal; flex: 1; text-align: left; } .cn-eff-m i:last-child { flex: 0 0 auto; }
+.cn-eff-b { display: flex; width: 190px; border: 1px solid #555; }
+.cn-eff-b i { flex: 1; height: 13px; border-right: 1px solid #555; } .cn-eff-b i:last-child { border-right: 0; }
+
+/* Concept tab, final sizing: each card's content is laid out at a design size and scaled (concept.js, fitCards) to fill the card exactly: nothing scrolls, nothing is left empty */
+.concept-layout { overflow: hidden; grid-template-rows: minmax(0, 1fr); }
+.concept-card { display: block; overflow: hidden; padding-top: 18px; padding-bottom: 14px; }
+.cn-fit-in { transform-origin: 0 0; }
+.concept-card .cn-cols, .concept-card .cn-cols:has(.cn-col-wide), .concept-card .cn-cols:not(:has(.cn-col-wide)) { display: block; }
+.concept-card .cn-col .cn-svg, .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { width: auto; max-width: 100%; height: 270px; margin: 0 auto 8px; }
+.cn-eff { margin-top: 10px; }
+.cn-eff-p { margin-top: 8px; }
+.cn-eff-p img { width: auto; max-width: 46%; max-height: 150px; }
+.cn-rule { margin: 10px 0 8px; }
+.cn-lead-r { text-wrap: balance; margin: 10px 0 10px; }
+.cn-tab { grid-template-rows: auto auto auto auto auto auto; }
+.cn-row { grid-template-columns: 104px minmax(0, 1fr); padding: 7px 4px; }
+.cn-row img { height: auto; max-height: 130px; object-fit: contain; object-position: left center; }
+.cn-avg img { max-height: 250px; }
+.cn-real { margin-top: 6px; padding-top: 10px; }
+.cn-real img { max-height: 150px; }
+.cn-story { margin-top: 8px; }
+.concept-card .cn-cot { white-space: nowrap; font-size: 12.5px; padding: 7px 10px; margin: 10px 0 0; text-align: left; }
+.cn-row { padding: 15px 4px; }
+.cn-real { padding-top: 16px; margin-top: 10px; }
+.cn-story { margin-top: 12px; }
+
+/* Concept tab: spread the cards' content over the full card height (concept.js sets the height of .cn-fit-in) */
+.cn-fit-in { display: flex; flex-direction: column; }
+.concept-card .cn-cols, .concept-card .cn-cols:has(.cn-col-wide), .concept-card .cn-cols:not(:has(.cn-col-wide)) { display: flex; flex-direction: column; flex: 1 1 auto; justify-content: space-between; }
+.concept-card .cn-col { display: contents; }
+.cn-tab { flex: 1 1 auto; align-content: space-between; }
+.cn-story { font-size: 13.5px; padding: 4px 8px 0; }
+.concept-card .cn-col .cn-svg, .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { height: 195px; margin-bottom: 4px; }
+.cn-eff-p img { max-height: 108px; }
+.cn-eff-p { margin-top: 4px; }
+.cn-eff { margin-top: 4px; }
+.cn-rule { margin: 6px 0 4px; }
+.concept-card .sd-steps { gap: 8px; }
+.concept-card .cn-cot { margin-top: 4px; }
+.concept-card .cn-col .cn-svg, .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { height: calc(195px * var(--p, 1)); }
+.cn-eff-p img { max-height: calc(108px * var(--p, 1)); }
+.cn-row img { max-height: calc(130px * var(--p, 1)); } .cn-avg img { max-height: calc(250px * var(--p, 1)); } .cn-real img { max-height: calc(150px * var(--p, 1)); }
+.cn-story { font-size: 13px; padding: 4px 4px 0; }
+
+/* Concept tab, FINAL: everything is sized from the window height (--u = 14px at 864px high), so the cards look the same at any height and nothing scrolls */
+.concept-card { --u: clamp(10.5px, 1.62vh, 19px); padding: 2.1vh 30px 1.6vh; }
+.cn-fit-in { display: block; transform: none !important; width: auto !important; height: auto !important; }
+.concept-card .cn-cols, .concept-card .cn-cols:has(.cn-col-wide), .concept-card .cn-cols:not(:has(.cn-col-wide)) { display: block; }
+.concept-card .cn-col { display: block; }
+.concept-card .sd-kicker { font-size: calc(var(--u) * 1.36); }
+.concept-card .sd-sub { font-size: calc(var(--u) * 1.07); }
+.concept-card .sd-steps li { font-size: var(--u); }
+.concept-card .sd-steps { gap: 1vh; }
+.concept-card .sd-n { width: calc(var(--u) * 2.3); height: calc(var(--u) * 2.3); font-size: var(--u); }
+.concept-card .cn-col .cn-svg, .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { width: auto; max-width: 100%; height: 25vh; margin: 0 auto 0.6vh; }
+.cn-rule { margin: 1.1vh 0 0.8vh; }
+.cn-eff { margin-top: 0.4vh; }
+.cn-eff-h { font-size: calc(var(--u) * 1.07); } .cn-eff-s { font-size: calc(var(--u) * 0.9); }
+.cn-eff-p { margin-top: 1vh; }
+.cn-eff-p img { max-height: 15.5vh; }
+.cn-eff-leg { font-size: calc(var(--u) * 0.92); margin-top: 0.4vh; }
+.concept-card .cn-cot { font-size: calc(var(--u) * 0.9); padding: 0.9vh 10px; margin-top: 1.2vh; }
+.cn-th { font-size: calc(var(--u) * 1.07); }
+.cn-tab { align-content: start; }
+.cn-row { padding: 1vh 4px; grid-template-columns: calc(var(--u) * 7.4) minmax(0, 1fr); }
+.cn-lab b { font-size: var(--u); } .cn-lab span { font-size: calc(var(--u) * 0.86); }
+.cn-row img { max-height: 13vh; } .cn-avg img { max-height: 27vh; } .cn-real img { max-height: 16vh; }
+.cn-real { margin-top: 1vh; padding-top: 1.4vh; }
+.cn-story { font-size: calc(var(--u) * 0.93); margin-top: 1.2vh; padding: 4px 4px 0; }
+.concept-card .sd-steps li div, .concept-card .sd-steps li { font-size: var(--u); line-height: 1.3; }
+.concept-card .cn-cot { font-size: min(calc(var(--u) * 0.9), 0.72vw); white-space: nowrap; }
+.concept-card .cn-col .cn-svg, .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { height: 27vh; }
+.cn-eff-p img { max-height: 17vh; }
+.cn-eff-p { margin-top: 1.6vh; }
+.cn-rule { margin: 1.6vh 0 1.2vh; }
+.concept-card .sd-steps { gap: 1.3vh; }
+.cn-row { padding: 2.1vh 4px; }
+.cn-row img { max-height: 14vh; } .cn-avg img { max-height: 30vh; } .cn-real img { max-height: 18vh; }
+.cn-real { margin-top: 1.4vh; padding-top: 2vh; }
+.cn-story { margin-top: 1.6vh; }
+.cn-story { font-size: calc(var(--u) * 0.84); padding: 4px 8px 0 4px; line-height: 1.38; }
+.cn-story.cn-c2 { padding-left: 12px; }
+.cn-row { padding: 2.9vh 4px; }
+.cn-real { margin-top: 2vh; padding-top: 2.8vh; }
+.cn-th { padding: 1vh 0 1.2vh; }
+.cn-story { margin-top: 2.2vh; }
+.cn-row { padding: 2.55vh 4px; }
+.cn-story { margin-top: 1.8vh; }
+
+/* Concept tab, right card: tighter vertical sizes, so the "Real life" texts always stay inside the card */
+.cn-row { padding: 1.2vh 4px; }
+.cn-row img { max-height: 11.5vh; } .cn-avg img { max-height: 24vh; } .cn-real img { max-height: 13.5vh; }
+.cn-th { padding: 0.8vh 0 1vh; }
+.cn-real { margin-top: 1vh; padding-top: 1.4vh; }
+.cn-story { margin-top: 1.2vh; }
+.concept-card .cn-col .cn-svg, .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { height: 24vh; }
+.cn-eff-p img { max-height: 15vh; }
+.cn-eff-p { margin-top: 1vh; }
+.cn-rule { margin: 1.1vh 0 0.9vh; }
+.concept-card .sd-steps { gap: 1vh; }
+.concept-card .cn-cot { margin-top: 0.8vh; padding: 0.7vh 10px; }
+
+/* Concept tab: on taller windows the pictures and gaps are a little larger, to use the height at the bottom */
+.concept-layout:is(.cn-l1, .cn-l2) .concept-card .cn-col .cn-svg, .concept-layout:is(.cn-l1, .cn-l2) .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { height: 26.5vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .cn-eff-p img { max-height: 17vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .concept-card .sd-steps { gap: 1.5vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .cn-rule { margin: 1.6vh 0 1.2vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .concept-card .cn-cot { margin-top: 1.6vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .cn-row { padding: 1.9vh 4px; }
+.concept-layout:is(.cn-l1, .cn-l2) .cn-row img { max-height: 12.5vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .cn-avg img { max-height: 26vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .cn-real img { max-height: 15vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .cn-real { margin-top: 1.6vh; padding-top: 2vh; }
+.concept-layout:is(.cn-l1, .cn-l2) .cn-story { margin-top: 1.6vh; }
+.concept-layout.cn-l2 .concept-card .cn-col .cn-svg, .concept-layout.cn-l2 .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { height: 28vh; }
+.concept-layout.cn-l2 .cn-eff-p img { max-height: 18vh; }
+.concept-layout.cn-l2 .concept-card .sd-steps { gap: 1.8vh; }
+.concept-layout.cn-l2 .cn-row { padding: 2.6vh 4px; }
+.concept-layout.cn-l2 .cn-real { margin-top: 2vh; padding-top: 2.6vh; }
+.concept-layout.cn-l2 .cn-story { margin-top: 2.2vh; }
+.concept-layout.cn-l2 .cn-th { padding: 1.1vh 0 1.4vh; }
+
+/* Concept tab, final: sizes grow with --k (0 = compact .. 1 = roomy); concept.js picks the largest k at which both cards still fit */
+.concept-card .cn-col .cn-svg, .concept-card .cn-cols:has(.cn-col-wide) .cn-col:first-child .cn-svg { height: calc((24 + 4 * var(--k, 0)) * 1vh); }
+.cn-eff-p img { max-height: calc((15 + 3 * var(--k, 0)) * 1vh); }
+.concept-card .sd-steps { gap: calc((1 + 0.8 * var(--k, 0)) * 1vh); }
+.cn-rule { margin: calc((1.1 + 0.5 * var(--k, 0)) * 1vh) 0 calc((0.9 + 0.3 * var(--k, 0)) * 1vh); }
+.concept-card .cn-cot { margin-top: calc((0.8 + var(--k, 0)) * 1vh); }
+.cn-row { padding: calc((1.2 + 1.4 * var(--k, 0)) * 1vh) 4px; }
+.cn-row img { max-height: calc((11.5 + var(--k, 0)) * 1vh); }
+.cn-avg img { max-height: calc((24 + 2 * var(--k, 0)) * 1vh); }
+.cn-real img { max-height: calc((13.5 + 1.5 * var(--k, 0)) * 1vh); }
+.cn-real { margin-top: calc((1 + var(--k, 0)) * 1vh); padding-top: calc((1.4 + 1.2 * var(--k, 0)) * 1vh); }
+.cn-story { margin-top: calc((1.2 + var(--k, 0)) * 1vh); }
+.cn-th { padding: calc((0.8 + 0.3 * var(--k, 0)) * 1vh) 0 calc((1 + 0.4 * var(--k, 0)) * 1vh); }
+
+/* Comparison tab: the small building (sketch) under the picture of each option */
+.cmp-option .cmp-views .cmp-bldg-box { position: absolute; left: 0; right: 0; bottom: 0; top: 70%; display: flex; align-items: center; justify-content: center; }   /* out of the flow: the picture keeps its size; top is set by comparison.js */
+.cmp-option .cmp-views .cmp-bldg { position: relative; inset: auto; width: min(150px, 86%); max-height: 100%; aspect-ratio: 400 / 302; }
+
+/* A location was clicked on the Intensity / Frequency map: the Operative Temperature Heatmap tab gets a blue line and a soft
+   blue glow that pulses (main.js flashHeatTab); same look as the guidance glow of the earlier tools. The inside does not change. */
+@keyframes heat-flash {
+  0%, 100% { box-shadow: 0 0 0 2px #6699cc, 0 0 0 0 rgba(102, 153, 204, .55); }
+  50%      { box-shadow: 0 0 0 2px #6699cc, 0 0 18px 6px rgba(102, 153, 204, .8); }
+}
+.heat-tab.heat-flash { animation: heat-flash 1.6s ease-in-out 3; position: relative; z-index: 5; }
+
+/* Help buttons show three dots instead of a "?" (metric-explain.js HELP_ICON) */
+.help-btn { display: inline-flex; align-items: center; justify-content: center; }
+.help-btn .help-dots { display: block; fill: currentColor; pointer-events: none; }
+.heat-tab .help-btn.help-tab .help-dots { width: 12px; height: 3px; }
+
+/* Background tab, "Spatial assessments" card: a label column on the left (METHOD for the upper rows, REAL LIFE for the lower ones) */
+.cn-tab { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); }
+.cn-c0 { grid-column: 1; grid-row: 1; }
+.cn-c1 { grid-column: 2; } .cn-c2 { grid-column: 3; }
+.cn-avg { grid-column: 2; }
+.cn-r1, .cn-r2, .cn-r3 { grid-column: 3; }
+.cn-side { grid-column: 1; display: flex; align-items: center; justify-content: center; padding: 0 8px 0 0; border-right: 1px solid #c6cfd8; }
+.cn-side span { writing-mode: vertical-rl; transform: rotate(180deg); text-transform: uppercase; letter-spacing: .14em; font-weight: 700; font-size: 13px; color: #223043; white-space: nowrap; }
+.cn-side-m { grid-row: 2 / span 3; }
+.cn-side-r { grid-row: 5 / span 2; border-top: 3px dotted #8a97a6; margin-top: calc((1 + var(--k, 0)) * 1vh); }
+.cn-row.cn-real { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.cn-row.cn-real img { object-position: center; }
+/* the side labels look like the Oversimplified / Proper headers (same font, size, weight, colour, normal case) */
+.cn-side span { text-transform: none; letter-spacing: normal; font-weight: 700; font-size: calc(var(--u, 14px) * 1.07); color: #223043; }
+
+/* Background tab: the "Accounting for sun patches" card uses the text styles of the "Spatial assessments" card */
+.concept-card .sd-steps li b { display: block; font-size: var(--u); font-weight: 700; color: #223043; line-height: 1.2; }
+.concept-card .sd-steps li span:not(.sd-n) { display: block; margin-top: 3px; font-size: calc(var(--u) * 0.86); line-height: 1.25; color: #6b7a8d; }
+.concept-card .sd-steps li div { color: #6b7a8d; }
+.concept-card .cn-eff-h { font-size: calc(var(--u) * 1.07); font-weight: 700; color: #223043; }
+.concept-card .cn-eff-s { font-size: calc(var(--u) * 0.86); line-height: 1.25; color: #6b7a8d; }
+.concept-card .cn-eff-s b { color: #6b7a8d; }
+.concept-card .cn-cot { font-size: calc(var(--u) * 0.84); line-height: 1.38; color: #4a5a6e; white-space: normal; }
+.concept-card .cn-cot b { color: #223043; }
+/* the line between the Method and Real life labels: same as the line between Oversimplified and Proper */
+.cn-side-r { border-top: 1px solid #c6cfd8; }
+/* the vertical line between the Method / Real life labels and the Oversimplified column: same as the line between Oversimplified and Proper, full height */
+.cn-side { border-right: 0; }
+.cn-tab > .cn-c1, .cn-tab > .cn-avg { border-left: 1px solid #c6cfd8; }
+.cn-tab > .cn-c1, .cn-tab > .cn-avg, .cn-tab > .cn-story.cn-c1 { padding-left: 8px; }
+.cn-tab > .cn-real.cn-c1, .cn-tab > .cn-story.cn-c1 { border-left: 1px solid #c6cfd8; }
+
+/* Limit help card: both limit buttons white with dark grey text */
+.sd-limit .sd-choice, .sd-limit .sd-choice.is-on { --c: #8a94a0; background: #fff; color: #4a5a6e; }
+
+/* Limit help card: the temperature and the % of each button circled, with a key saying what each one is */
+.sd-limit .sd-choice { padding: 5px 10px; }
+.sd-limit .lim-t, .sd-limit .lim-p { display: inline-block; padding: 1px 6px; border-radius: 999px; border: 2px solid; }
+.sd-limit .lim-t, .sd-limit .lim-ring-t { border-color: #e07b39; }
+.sd-limit .lim-p, .sd-limit .lim-ring-p { border-color: #2f6fb0; }
+.sd-limit .lim-key { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 14px; color: #4a5a6e; }
+.sd-limit .lim-key span { display: flex; align-items: center; gap: 8px; }
+.sd-limit .lim-key b { color: #223043; }
+.sd-limit .lim-ring { flex: none; display: inline-block; width: 18px; height: 12px; border-radius: 999px; border: 2px solid; }
+.sd-limit .lim-key span { display: block; }
+.sd-limit .lim-ring { vertical-align: -1px; margin-right: 8px; }
+.sd-limit .lim-ring.lim-ring-t { border-color: #e07b39; }
+.sd-limit .lim-ring.lim-ring-p { border-color: #2f6fb0; }
+/* Limit help card: one section only, so no step number */
+.sd-limit .sd-steps li > .sd-n { display: none; }
+.sd-limit .sd-steps li { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+
+/* Heatmap tab first, Hourly maps second: the corners where the two tabs meet are square */
+#heatmap:not(.heat-collapsed) .heat-tab[data-tab="heatmap"] { border-top-left-radius: 8px; border-top-right-radius: 0; }
+#heatmap:not(.heat-collapsed) .heat-tab[data-tab="hourly"] { border-top-right-radius: 8px; border-top-left-radius: 0; }
+/* Heatmap legend: the colour scale and the working-hours key on one row */
+.heat-legend { flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: flex-end; gap: 18px; }
+.heat-legend .heat-keys { flex: none; padding-bottom: 2px; }
+.heat-legend { padding-bottom: 10px; }
+.heat-legend .map-legend { margin-left: 0; margin-right: 0; }   /* the scale and the working-hours key side by side, centred together */
+.heat-legend { gap: 14px; }
+
+/* ---- Hourly annual maps: the third tab of the heatmap panel (hourly-annual.js) — one map, styled like the Hourly maps ---- */
+#heatmap.annual-mode .map-box, #heatmap.annual-mode .heat-idle-msg { display: none; }
+#heatmap.heat-collapsed .annual-view { display: none; }
+.annual-view .hourly-maps { grid-template-columns: minmax(0, 1fr); }
+.annual-view .hourly-col { width: 100%; }
+.annual-view .annual-head { cursor: default; }
+.annual-view .annual-head:hover { background: transparent; border-color: transparent; }
+.annual-view .annual-head small { font-weight: 700; opacity: 1; }
+/* with Blinds = Yes this map still works (share of days the blinds are down), so it is not greyed out like the Hourly maps */
+#heatmap.hourly-off .annual-view { pointer-events: auto; }
+#heatmap.hourly-off .annual-view > * { filter: none; opacity: 1; }
+/* three tabs: only the outer corners are round */
+#heatmap:not(.heat-collapsed) .heat-tab[data-tab="hourly"] { border-top-right-radius: 0; }
+#heatmap:not(.heat-collapsed) .heat-tab[data-tab="annual"] { border-top-left-radius: 0; border-top-right-radius: 8px; }
+.annual-nodata-msg { display: none; }
+.annual-view.annual-nodata .annual-nodata-msg { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; text-align: center; padding: 0 12%; font-weight: 700; color: var(--color-navy-text); }
+/* Hourly annual maps: Annual / Seasonal pill above the hour slider, and the maps (one, or three seasons side by side) */
+.annual-view .hourly-col > .annual-head { justify-self: stretch; position: relative; display: flex; justify-content: center; align-items: center; min-height: 24px; padding: 1px 0; }
+.annual-pill { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: inline-flex; border: 1.5px solid var(--color-accent-blue-dark, #305674); border-radius: 999px; overflow: hidden; background: #fff; }
+.annual-pill button { font: inherit; font-size: clamp(9px, .7vw, 12px); font-weight: 700; padding: 2px 10px; border: 0; background: transparent; color: var(--color-accent-blue-dark, #305674); cursor: pointer; }
+.annual-pill button.active { background: var(--color-accent-blue-dark, #305674); color: #fff; }
+.annual-pill button:not(.active):hover { background: #eef2f6; }
+.annual-title { white-space: nowrap; }
+.hourly-col > .annual-maps { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.annual-maps.seasonal { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.annual-maps.seasonal .annual-map + .annual-map { border-left: 1px dashed #aeb9c6; }
+.annual-map { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.annual-map[hidden] { display: none; }
+.annual-map > .hourly-canvas { flex: 1; min-height: 0; width: 100%; }
+.annual-map-head { font-size: clamp(10px, .78vw, 13px); font-weight: 700; color: var(--color-navy-text); white-space: nowrap; }
+.annual-map-head small { font-weight: 400; opacity: .75; }
+/* the hour slider gets its own clear strip: its labels (0, 09, 20, 23) sit beside the knob, so the maps start after them */
+.annual-view .hourly-col > .annual-maps { margin-left: 38px; }
+.annual-maps.seasonal { column-gap: 6px; }
+.annual-maps.seasonal .annual-map + .annual-map { padding-left: 6px; }
