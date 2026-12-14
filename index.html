@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thermal Comfort Viewer</title>
+<link rel="icon" href="./tool/favicon.ico">
+<link rel="stylesheet" href="./tool/theme.css">
+<link rel="stylesheet" href="./tool/style.css">
+<style>
+  /* Layout of this viewer: the tool's Thermal Comfort tab without the design variables. The left column holds
+     the files and the customization; the heatmap takes the width the Save panel used to share with it. */
+  .thermal-layout #design-panel { left: 0; top: 0; width: 24.6%; height: 100%; }
+  .thermal-layout #heatmap      { left: 25.1%; top: 56.6%; width: 74.9%; height: 43.4%; }
+  #design-panel { display: flex; flex-direction: column; overflow-y: auto; }
+  #design-panel > .panel-title { flex: none; }
+  .files-actions { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 2px 14px 10px; }
+  .add-btn { padding: 9px 14px; font-size: clamp(12px, .95vw, 16px); border-radius: 10px; letter-spacing: .4px;
+    text-transform: uppercase; box-shadow: 0 3px 0 #1c3346, 0 5px 8px rgba(34, 48, 67, .3); }
+  .files-note { font-size: clamp(10px, .72vw, 12.5px); color: var(--text-faint); line-height: 1.35; }
+  .files-list { flex: none; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .file-row { position: relative; display: block; width: 100%; text-align: left; cursor: pointer; font: inherit;
+    background: #fff; border: 1px solid var(--panel-border); border-radius: 10px; padding: 8px 34px 8px 14px; }
+  .file-row:hover { border-color: var(--color-accent-blue); }
+  .file-row.active { border: 2px solid var(--color-accent-blue-dark); padding: 7px 33px 7px 13px; background: #f2f6fa; }
+  .file-name { display: block; font-size: clamp(11px, .85vw, 14px); font-weight: 700; color: var(--color-navy-text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-info { display: block; margin-top: 2px; font-size: clamp(9px, .7vw, 12px); color: var(--text-muted); }
+  .file-info b.kpi-ok { color: #3f9a52; } .file-info b.kpi-warn { color: #e08f1f; } .file-info b.kpi-bad { color: #c8372d; }
+  .file-row.loading .file-info { color: var(--text-faint); font-style: italic; }
+  .file-row.failed .file-info { color: #c8372d; }
+  .file-remove { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; cursor: pointer;
+    font-size: 18px; line-height: 1; color: var(--text-faint); }
+  .file-remove:hover { color: #c8372d; }
+
+  /* Customization: same white boxes as the tool's variable panels */
+  .custom { flex: none; margin: 12px 12px 0; background: #fff; border: 1px solid var(--panel-border); border-radius: 12px; }
+  .custom > summary { list-style: none; cursor: pointer; padding: 9px 14px; font-size: clamp(11px, .9vw, 15px); font-weight: 700;
+    letter-spacing: .4px; text-transform: uppercase; color: var(--color-navy-text); display: flex; align-items: center; }
+  .custom > summary::-webkit-details-marker { display: none; }
+  .custom > summary::after { content: '▾'; margin-left: auto; color: var(--text-faint); transition: transform .15s; }
+  .custom:not([open]) > summary::after, .custom.closing > summary::after { transform: rotate(-90deg); }
+  .file-row.new { animation: row-in .25s ease-out; }
+  @keyframes row-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .custom-body { padding: 2px 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+  .c-label { font-size: clamp(10px, .8vw, 13px); font-weight: 700; color: var(--color-navy-text); margin-bottom: 5px; }
+  .c-label small { font-weight: 400; color: var(--text-faint); }
+  .crit-group { display: flex; gap: 4px; padding: 3px; border-radius: 9px; background: var(--seg-track-bg); }
+  .crit-group .opt { flex: 1; cursor: pointer; border: 0; border-radius: 7px; padding: 6px 4px; background: transparent;
+    font-size: clamp(10px, .78vw, 13px); font-weight: 700; color: var(--text-muted); }
+  .crit-group .opt.active { background: var(--color-accent-blue-dark); color: #fff; box-shadow: 0 2px 0 #1c3346; }
+  .scale-edit { display: grid; grid-template-columns: repeat(var(--n), 1fr); column-gap: 2px; row-gap: 3px; }
+  .scale-edit input[type=color] { width: 100%; height: 20px; padding: 0; border: 1px solid #8a94a0; border-radius: 3px; cursor: pointer; background: none; }
+  .scale-edit input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .scale-edit input[type=color]::-webkit-color-swatch { border: 0; }
+  .scale-edit .edge { position: relative; left: 50%; width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 1px; }
+  .scale-edit .edge .step { height: 13px; padding: 0; border: 0; background: transparent; cursor: pointer; font-size: 8px; line-height: 1;
+    color: var(--color-accent-blue-dark); border-radius: 3px; }
+  .scale-edit .edge .step:hover:not(:disabled) { background: #e6eef6; }
+  .scale-edit .edge .step:disabled { visibility: hidden; }
+  .scale-edit .edge input { width: 100%; box-sizing: border-box; font: inherit; font-size: 10.5px; text-align: center;
+    padding: 1px 0; border: 1px solid var(--border-input); border-radius: 4px; background: #fff; color: var(--color-navy-text);
+    -moz-appearance: textfield; }
+  .scale-edit .edge input::-webkit-inner-spin-button, .scale-edit .edge input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .scale-edit .edge input[readonly] { background: var(--seg-track-bg); color: var(--text-faint); }
+  .scale-edit .edge input.bad { border-color: #c8372d; background: #fdecea; }
+  .c-buttons { display: flex; gap: 6px; margin-top: 6px; }
+  .c-btn { cursor: pointer; font: inherit; font-size: clamp(9px, .68vw, 12px); font-weight: 700; padding: 3px 10px; border-radius: 9px;
+    border: 1px solid var(--color-accent-blue-dark); background: #fff; color: var(--color-accent-blue-dark); }
+  .c-btn:hover { background: #f2f6fa; }
+  .c-hint { font-size: clamp(9px, .66vw, 11.5px); color: var(--text-faint); line-height: 1.35; }
+
+  #filesBox { margin-bottom: 12px; }
+  .files-foot { margin-top: auto; flex: none; padding: 8px 14px 12px; font-size: clamp(9px, .7vw, 12px); color: var(--text-meta); border-top: 1px solid var(--border-light); line-height: 1.4; }
+  .empty-state { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+    color: var(--text-faint); font-size: 15px; background: var(--panel-bg); border-radius: 8px; }
+  .empty-state[hidden] { display: none; }
+  /* Maximize one map over the whole Results panel (the other two panels are hidden) */
+  .thermal-layout #result.max-max, .thermal-layout #result.max-pct { height: 100%; z-index: 6; }   /* over the heatmap too */
+  #result.max-max #sub-panel-6, #result.max-pct #sub-panel-7 { left: 0.5%; top: 5.6%; width: 99%; height: 93.8%; z-index: 3; }
+  #result.max-max #sub-panel-7, #result.max-max #sub-panel-8,
+  #result.max-pct #sub-panel-6, #result.max-pct #sub-panel-8 { display: none; }
+  .panel-title .max-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer;
+    border: 1px solid var(--border-input); background: #fff; color: var(--color-navy-text); border-radius: 6px;
+    width: 26px; height: 24px; font-size: 14px; line-height: 1; padding: 0; }
+  .panel-title .max-btn:hover { background: #f2f6fa; border-color: var(--color-accent-blue-dark); }
+  /* Zoom and pan of the two maps */
+  .map-canvas-wrap.zoomable { position: relative; }
+  .map-canvas-wrap.zoomable canvas { transform-origin: 0 0; image-rendering: pixelated; }
+  .map-canvas-wrap.zoomable.panning canvas { cursor: grabbing !important; }
+  .map-zoom { position: absolute; right: 4px; top: 4px; z-index: 4; display: flex; flex-direction: column; gap: 3px; }
+  .map-zoom button { width: 24px; height: 24px; padding: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; line-height: 1;
+    border: 1px solid var(--border-input); background: rgba(255,255,255,.92); color: var(--color-navy-text); border-radius: 6px; }
+  .map-zoom button:hover { border-color: var(--color-accent-blue-dark); }
+  .map-zoom .zoom-level { font-size: 9.5px; text-align: center; color: var(--text-muted); background: rgba(255,255,255,.85); border-radius: 4px; }
+  .nav-tab { cursor: pointer; }
+  .nav-tab .case { font-weight: 400; text-transform: none; margin-left: .6em; opacity: .85; }
+  .nav-tab .case:empty { display: none; }
+  .blinds-row { gap: 10px; }
+  /* a clear gap between each map and its legend (the map shrinks to make room) */
+  #result #sub-panel-6 .map-canvas-wrap, #result #sub-panel-7 .map-canvas-wrap,
+  .cmp-option .cmp-int .map-canvas-wrap, .cmp-option .cmp-freq .map-canvas-wrap { margin-top: 8px; margin-bottom: 18px; }
+  /* Comparison: the map sits just above its legend (the gap stays ~20 px when the panel is taller than the map) */
+  #tab-compare .cmp-option .cmp-int .map-canvas-wrap, #tab-compare .cmp-option .cmp-freq .map-canvas-wrap {
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; margin-bottom: 0; }
+  #heatmap.heat-idle:not(.hourly-mode) .heat-title .title-hint { visibility: hidden; }   /* the day hint only once a grid point is chosen */
+  .detail-group { margin-top: 6px; }
+  .blinds-row .opt-icon, .cmp-vars .opt-icon { height: clamp(40px, 3.4vw, 58px); max-height: none; }   /* same size on both tabs */
+  .cmp-vars .opt-row { flex: none; gap: 10px; }
+  .blinds-row .crit-group { flex: 1; }
+
+  /* Side by side comparisons: the tool's Comparison layout without the facade picture; the file is chosen where the
+     tool has the limit, the limit and the numbers of the file are in the box below it */
+  #tab-compare .cmp-option .cmp-int  { left: 22.3%; width: 25.4%; }
+  #tab-compare .cmp-option .cmp-freq { left: 48.2%; width: 25.4%; }
+  #tab-compare .cmp-option .cmp-aff  { left: 74.1%; width: 25.4%; }
+  .cmp-file { flex: 1; min-width: 0; font: inherit; font-size: clamp(10px, .8vw, 14px); font-weight: 700; color: var(--color-navy-text);
+    padding: 4px 6px; border: 1px solid var(--border-input); border-radius: 8px; background: #fff; cursor: pointer; }
+  .cmp-vars .cmp-var-box { flex: none; }
+  .cmp-vars .cmp-dl { margin-top: 10px; }
+  .cmp-dl dd b.kpi-ok { color: #3f9a52; } .cmp-dl dd b.kpi-warn { color: #e08f1f; } .cmp-dl dd b.kpi-bad { color: #c8372d; }
+  .cmp-dl dd.diff { text-decoration: underline; text-decoration-color: var(--color-accent-blue); text-underline-offset: 3px; }
+  .cmp-empty { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+    color: var(--text-faint); font-size: 15px; background: var(--panel-bg); border-radius: 8px; }
+  .cmp-empty[hidden] { display: none; }
+</style>
+<script>globalThis.TC = { thr: 26, limit: 3 };   // comfort criterion read by the tool's chart code (see PATCHES)</script>
+</head>
+<body>
+<div class="container">
+  <div class="project-title"><span>THERMAL COMFORT VIEWER</span></div>
+  <div class="top-header">
+    <div class="nav-logo-box"><img src="./tool/ID_LOGO.jpg" alt="Logo" class="nav-logo"></div>
+    <nav class="top-nav"><div class="nav-tabs">
+      <button type="button" class="nav-tab active" data-tab="thermal">Zone assessments<span class="case" id="caseName"></span></button>
+      <button type="button" class="nav-tab" data-tab="compare">Side by side comparisons</button>
+    </div></nav>
+  </div>
+  <div class="tab-panel active" id="tab-thermal">
+    <div class="thermal-layout">
+
+      <section class="panel" id="design-panel">
+        <h2 class="panel-title">Files and settings</h2>
+        <details class="custom" id="filesBox" open>
+          <summary>Files</summary>
+          <div class="files-actions">
+            <button type="button" class="save-btn add-btn" id="addBtn">+ Add files</button>
+            <input type="file" id="fileInput" accept=".csv,.CSV" multiple hidden>
+            <div class="files-note">Raw CSV: hour of year × grid point, with X / Y / Z rows on top. Click a file to show it.</div>
+          </div>
+          <div class="files-list" id="filesList"></div>
+        </details>
+
+        <details class="custom" id="custom" open>
+          <summary>Customization</summary>
+          <div class="custom-body">
+            <div>
+              <div class="c-label">Comfort criterion <small>threshold · frequency limit</small></div>
+              <div class="crit-group" id="critGroup"></div>
+            </div>
+            <div>
+              <div class="c-label">Intensity scale <small>°C, upper limit of each colour</small></div>
+              <div class="scale-edit" id="editMax"></div>
+              <div class="c-buttons"><button type="button" class="c-btn" id="fitMax">Fit to file</button>
+                <button type="button" class="c-btn" id="stdMax" title="Limits 20, 26, 27, 28, 29, 30, 31, 32 °C">Reset to 20, 26–32</button></div>
+            </div>
+            <div>
+              <div class="c-label">Frequency scale <small>%, upper limit of each colour</small></div>
+              <div class="scale-edit" id="editPct"></div>
+              <div class="crit-group detail-group" id="detailGroup" title="Detailed: the step above the limit in steps of 1 %"></div>
+            </div>
+            <div>
+              <div class="c-label">Hourly annual maps scale <small>% of days, upper limit of each colour</small></div>
+              <div class="scale-edit" id="editAnnual"></div>
+              <div class="c-buttons"><button type="button" class="c-btn" id="stdAnnual" title="Limits 0, 5, 10, 15, 20, 25, 30 % and the default colours">Reset to 0, 5–30</button></div>
+            </div>
+            <div class="c-buttons"><button type="button" class="c-btn" id="resetScales">Reset colours and ranges</button></div>
+            <div>
+              <div class="c-label">Blinds <small>closed whenever a grid point is above the limit</small></div>
+              <div class="opt-row blinds-row"><div class="opt-icon" aria-hidden="true"><img id="blindsIcon" src="" alt=""></div>
+                <div class="crit-group" id="blindsGroup"></div></div>
+            </div>
+            <div class="c-hint">The first two Frequency colours are the green band (within the limit). Settings are kept in this browser.</div>
+          </div>
+        </details>
+        <div class="files-foot" id="filesFoot"></div>
+      </section>
+
+      <section class="panel" id="result">
+        <h2 class="panel-title">Results <span class="title-hint">Click on intensity or frequency map to see the result at a specific location</span></h2>
+        <section class="panel" id="sub-panel-6">
+          <h2 class="panel-title">Intensity <span class="kpi-value" id="kpiIntensity">–</span></h2>
+          <div class="map-box">
+            <div class="map-canvas-wrap"><canvas class="sensor-map" data-metric="max"></canvas></div>
+            <div class="map-caption">Maximum Corrected Operative Temperature (°C)</div>
+            <div class="map-legend" data-scale="max" data-skip-first="1" data-unit="°C"></div>
+          </div>
+        </section>
+        <section class="panel" id="sub-panel-7">
+          <h2 class="panel-title">Frequency <span class="kpi-value" id="kpiFrequency">–</span></h2>
+          <div class="map-box">
+            <div class="map-canvas-wrap"><canvas class="sensor-map" data-metric="pct"></canvas></div>
+            <div class="map-caption">% of occupied hours when COT is higher than <span data-map-threshold>26</span>°C</div>
+            <div class="map-legend" data-scale="pct"></div>
+          </div>
+        </section>
+        <section class="panel" id="sub-panel-8">
+          <h2 class="panel-title">Affected area</h2>
+          <div class="map-box">
+            <div class="map-canvas-wrap" id="affectedChart"></div>
+            <div class="map-caption">% of occupied hours when COT is higher than <span data-map-threshold>26</span>°C</div>
+          </div>
+        </section>
+        <div class="empty-state" id="emptyResult">Add a raw CSV file to see the results.</div>
+      </section>
+
+      <section class="panel" id="heatmap">
+        <!-- the tool's two tabs (hourly-maps.js): click the open tab again to collapse the panel -->
+        <h2 class="panel-title heat-title" role="tablist">
+          <button type="button" class="heat-tab active" role="tab" aria-selected="true" data-tab="heatmap">Corrected Operative Temperature Heatmap</button>
+          <button type="button" class="heat-tab" role="tab" aria-selected="false" data-tab="hourly">Hourly maps</button>
+          <button type="button" class="heat-tab" role="tab" aria-selected="false" data-tab="annual">Hourly annual maps</button>
+          <span class="title-hint">Click on a specific day to see the hourly Corrected Operative Temperature of that day</span>
+        </h2>
+        <div class="map-box">
+          <div class="map-canvas-wrap"><canvas id="heatmapCanvas"></canvas></div>
+          <div class="heat-legend" id="heatLegend"></div>
+        </div>
+        <div class="hourly-view" hidden>
+          <div class="hourly-maps" id="hourlyMaps"></div>
+          <div class="hourly-legend">
+            <div class="map-legend" data-scale="max" data-unit="°C"></div>
+            <div class="map-caption">Corrected Operative Temperature (°C)</div>
+          </div>
+        </div>
+        <!-- third tab: one hour of the day over the whole year (the tool's hourly-annual.js) -->
+        <div class="hourly-view annual-view" hidden>
+          <div class="hourly-maps">
+            <div class="hourly-col">
+              <div class="hourly-head annual-head"><span class="annual-pill" role="tablist" aria-label="Annual or seasonal maps"><button type="button" class="active" data-mode="annual" role="tab" aria-selected="true">Annual</button><button type="button" data-mode="seasonal" role="tab" aria-selected="false">Seasonal</button></span><span class="annual-title"><span class="hh-name annual-title-text">Every day of the year at</span> <small class="annual-hour-text">14:00</small></span></div>
+              <div class="annual-maps"><div class="annual-map" data-season="all"><div class="hourly-canvas"><canvas></canvas><div class="annual-nodata-msg">The hourly annual map could not be loaded. Restart the local server (it was started before this tab existed).</div></div></div><div class="annual-map" data-season="summer" hidden><div class="annual-map-head">Summer <small>Jun–Aug</small></div><div class="hourly-canvas"><canvas></canvas></div></div><div class="annual-map" data-season="winter" hidden><div class="annual-map-head">Winter <small>Dec–Feb</small></div><div class="hourly-canvas"><canvas></canvas></div></div><div class="annual-map" data-season="shoulder" hidden><div class="annual-map-head">Spring / Autumn <small>Mar–May, Sep–Nov</small></div><div class="hourly-canvas"><canvas></canvas></div></div></div>
+              <div class="hourly-slide"><span>Hour</span><span class="hourly-track"><input type="range" class="hourly-slider" min="0" max="23" step="1" value="14" aria-label="Hour of the day, hourly annual map"><span class="hourly-mark" style="--h:8" title="Occupied hours start 08:00"><i>8</i></span><span class="hourly-mark" style="--h:20" title="Occupied hours end 20:00"><i>20</i></span></span><b class="hourly-hour">14</b></div>
+            </div>
+          </div>
+          <div class="hourly-legend">
+            <div class="map-legend" data-scale="pct"></div>
+            <div class="map-caption annual-caption"></div>
+          </div>
+        </div>
+        <!-- shown (and the heatmap greyed out) while no grid point is chosen on the Intensity / Frequency maps, as in the tool -->
+        <div class="heat-idle-msg">Select a specific location to see the Corrected Operative Temperature heatmap</div>
+        <div class="hourly-off-msg">Hourly maps are not available with blinds: the Corrected Operative Temperature is held at the limit</div>
+        <div class="empty-state" id="emptyHeat"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Side by side comparisons: Option A (top) and Option B (bottom), any two loaded files -->
+  <div class="tab-panel" id="tab-compare">
+    <div class="thermal-layout cmp-layout">
+      <section class="panel cmp-option" id="opa">
+        <h2 class="panel-title">Option A</h2>
+        <section class="panel cmp-limit"></section>
+        <section class="panel cmp-vars"></section>
+        <section class="panel cmp-int"><h2 class="panel-title">Intensity</h2></section>
+        <section class="panel cmp-freq"><h2 class="panel-title">Frequency</h2></section>
+        <section class="panel cmp-aff"><h2 class="panel-title">Affected area</h2></section>
+        <div class="cmp-empty" hidden>Add a raw CSV file to compare.</div>
+      </section>
+      <section class="panel cmp-option" id="opb">
+        <h2 class="panel-title">Option B</h2>
+        <section class="panel cmp-limit"></section>
+        <section class="panel cmp-vars"></section>
+        <section class="panel cmp-int"><h2 class="panel-title">Intensity</h2></section>
+        <section class="panel cmp-freq"><h2 class="panel-title">Frequency</h2></section>
+        <section class="panel cmp-aff"><h2 class="panel-title">Affected area</h2></section>
+        <div class="cmp-empty" hidden>Add a raw CSV file to compare.</div>
+      </section>
+    </div>
+  </div>
+</div>
+<script type="module">
+import * as SM from './tool/components/sensor-map/sensor-map.js';   // namespace import: works with older and newer versions of the tool's file
+import { initHeatmap } from './tool/components/sensor-map/heatmap.js';
+import { initHourlyMaps } from './tool/components/sensor-map/hourly-maps.js';
+import { ANNUAL_SCALE } from './tool/components/sensor-map/hourly-annual.js';
+
+const { SCALES, buildLegend, initSensorMaps, setSensorData, currentWorst, currentSelection, drawMap, drawAffectedChart } = SM;
+const S = {"occupied": [9, 20]};                       // {occupied: [from, to]}
+const $ = (id) => document.getElementById(id);
+const files = [];                             // {name, status: 'loading'|'ok'|'failed', error, data}
+let current = null, started = false;
+const level = (v, ok, warn) => (v < ok ? 'kpi-ok' : v <= warn ? 'kpi-warn' : 'kpi-bad');
+const fmt = (v) => String(+v.toFixed(2));
+
+// ── Settings: comfort criterion + colour scales (kept in localStorage) ──────────────────────────────
+// Same presets as the tool's limits (sensor-map.js LIMITS): the Intensity steps start at the threshold, the green
+// Frequency steps end at the limit. Every criterion keeps its own ranges; the colours are shared.
+const CRITS = [{ thr: 26, limit: 3 }, { thr: 28, limit: 1 }];
+const intensityEdges = (t) => [20, t, t + 1, t + 2, t + 3, t + 4, t + 5, t + 6];
+const DEFAULTS = {
+  crit: 0,
+  maxColors: [...SCALES.max.colors], pctColors: [...SCALES.pct.colors],
+  maxEdges: [intensityEdges(26), intensityEdges(28)],
+  pctEdges: [[0, 3, 8, 12, 16, 20], [0, 1, 5, 10, 15, 20]],
+  // Detailed Frequency scale: 1 % steps above the limit, nothing finer after the last limit (above it = the last colour)
+  pctDetailColors: ['#7fb06a', '#d9fbbd', '#e8d5b5', '#d0b79c', '#bca48d', '#a8927f', '#7d7167', '#2d2d2d'],
+  pctDetailEdges: [[0, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6]],
+  // Hourly annual maps: % of the days above the limit at that hour (one scale for both criteria)
+  annualColors: [...ANNUAL_SCALE.colors], annualEdges: [...ANNUAL_SCALE.edges],
+};
+const KEY = 'tcViewerSettings';
+let settings = (() => {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    const ok = s && CRITS[s.crit] && s.maxColors.length === DEFAULTS.maxColors.length && s.pctColors.length === DEFAULTS.pctColors.length &&
+      [0, 1].every((i) => s.maxEdges[i]?.length === 8 && s.pctEdges[i]?.length === 6);
+    return ok ? s : structuredClone(DEFAULTS);
+  } catch { return structuredClone(DEFAULTS); }
+})();
+if (settings.annualColors?.length !== DEFAULTS.annualColors.length || settings.annualEdges?.length !== DEFAULTS.annualEdges.length) {
+  settings.annualColors = [...DEFAULTS.annualColors]; settings.annualEdges = [...DEFAULTS.annualEdges];   // (settings saved before this scale existed)
+}
+for (const k of ['pctDetailColors', 'pctDetailEdges']) {           // (settings saved before the Detailed scale existed)
+  if (!Array.isArray(settings[k]) || JSON.stringify(settings[k]).length < 10) settings[k] = structuredClone(DEFAULTS[k]);
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify(settings));
+const crit = () => CRITS[settings.crit];
+
+/** The two colour scales of criterion i (the Comparison tab can show each option with its own criterion). */
+function scalesOf(i) {
+  const pe = (settings.pctDetail ? settings.pctDetailEdges : settings.pctEdges)[i];
+  pe[0] = 0; pe[1] = CRITS[i].limit;                             // the green band ends at the limit
+  const me = settings.maxEdges[i];
+  const pEdges = [...pe], pColors = [...(settings.pctDetail ? settings.pctDetailColors : settings.pctColors)];
+  return {
+    max: { ...SCALES.max, colors: [...settings.maxColors], edges: [...me], ticks: me.map((e, k) => [k + 1, fmt(e)]) },
+    pct: { ...SCALES.pct, colors: pColors, edges: pEdges, band: 2, ticks: pEdges.map((e, k) => [k + 1, `${fmt(e)}%`]) },
+  };
+}
+
+
+function applyScales() {                      // settings -> the tool's SCALES (shared by maps, legends, chart, heatmap, hourly maps)
+  const c = crit();
+  globalThis.TC.thr = c.thr; globalThis.TC.limit = c.limit;     // older chart code (patched by the script)
+  if (SM.LIMIT) { SM.LIMIT.temp = c.thr; SM.LIMIT.pct = c.limit; } // newer chart code reads LIMIT
+  const s = scalesOf(settings.crit);
+  Object.assign(SCALES.max, s.max);
+  Object.assign(SCALES.pct, s.pct);
+  Object.assign(ANNUAL_SCALE, { colors: [...settings.annualColors], edges: [...settings.annualEdges],
+    ticks: settings.annualEdges.map((e, k) => [k + 1, `${fmt(e)}%`]) });
+  document.querySelectorAll('#result .map-legend').forEach((e) => buildLegend(e));
+}
+
+/** % of occupied hours above `thr` of every grid point of the CSV (index k), computed once per threshold. */
+function pctOf(f, thr) {
+  const d = f.data;
+  d.pctBy = d.pctBy || {};
+  if (!d.pctBy[thr]) {
+    const { temps, n, hours, occupied } = d, t100 = Math.round(thr * 100), over = new Uint32Array(n);
+    for (let h = 0; h < hours; h++) {
+      if (!occupied[h]) continue;
+      const base = h * n;
+      for (let k = 0; k < n; k++) if (temps[base + k] > t100) over[k] += 1;
+    }
+    d.pctBy[thr] = Float64Array.from(over, (v) => (d.occ ? (100 * v) / d.occ : 0));
+  }
+  return d.pctBy[thr];
+}
+
+/** Frequency of every map cell for the current threshold (the data the Zone assessments tab shows). */
+function frequencies(f) {
+  const d = f.data, thr = crit().thr;
+  if (d.thr === thr) return;
+  const pct = pctOf(f, thr);
+  d.map.sensors.forEach((p) => { p.pct = pct[p.k]; });
+  d.map.threshold = thr;
+  d.thr = thr;
+}
+
+/** A copy of the map data of a file for one threshold (the Comparison tab; the file on the other tab is not touched). */
+function mapFor(f, thr) {
+  const d = f.data;
+  d.mapBy = d.mapBy || {};
+  if (!d.mapBy[thr]) {
+    const pct = pctOf(f, thr);
+    d.mapBy[thr] = { ...d.map, threshold: thr, sensors: d.map.sensors.map((p) => ({ ...p, pct: pct[p.k] })) };
+  }
+  return d.mapBy[thr];
+}
+
+/** Read the raw CSV text: X / Y / Z rows, then one row per hour. Temperatures kept as hundredths of °C (Int16). */
+function parseCsv(text) {
+  let pos = 0;
+  const nextLine = () => {
+    if (pos >= text.length) return null;
+    let end = text.indexOf('\n', pos);
+    if (end === -1) end = text.length;
+    let line = text.slice(pos, end);
+    pos = end + 1;
+    if (line.endsWith('\r')) line = line.slice(0, -1);
+    return line;
+  };
+  const coords = (line) => (line || '').split(',').slice(1).filter((v) => v.trim() !== '').map(Number);
+  nextLine();                                                   // Hour of year,Operative temperature,
+  const xs = coords(nextLine()), ys = coords(nextLine()), zs = coords(nextLine());
+  const n = xs.length;
+  if (!n || ys.length !== n || xs.some(isNaN) || ys.some(isNaN)) throw new Error('rows 2 and 3 should hold the X and Y of every sensor');
+  let cap = 8784, temps = new Int16Array(cap * n), occupied = new Uint8Array(cap);
+  const max = new Int16Array(n).fill(-32768);
+  let hours = 0, occ = 0, line, tMin = 32767, tMax = -32768;
+  while ((line = nextLine()) !== null) {
+    const parts = line.split(',');
+    if (parts.length < n + 1 || parts[0] === '') continue;
+    if (hours === cap) {
+      const t = new Int16Array((cap *= 2) * n); t.set(temps); temps = t;
+      const o = new Uint8Array(cap); o.set(occupied); occupied = o;
+    }
+    const stamp = parseInt(parts[0], 10), base = hours * n;
+    if (S.occupied[0] <= stamp % 24 && stamp % 24 <= S.occupied[1]) { occupied[hours] = 1; occ += 1; }
+    for (let k = 0; k < n; k++) {
+      const v = Math.round(parseFloat(parts[k + 1]) * 100);
+      temps[base + k] = v;
+      if (v > max[k]) max[k] = v;
+      if (v > tMax) tMax = v;
+      if (v < tMin) tMin = v;
+    }
+    hours += 1;
+  }
+  if (!hours) throw new Error('no hourly rows found');
+  const { nx, ny, sensors, layout, angle, step } = mapLayout(xs, ys, max);
+  const zones = facades(nx, ny, sensors, step);
+  // y-axis of the day chart: the file's lowest and highest temperature, rounded outward to the tick step
+  const round = (step) => [Math.floor(tMin / 100 / step) * step, Math.ceil(tMax / 100 / step) * step];
+  let axis = round(2);
+  if (axis[1] - axis[0] > 14) axis = round(4);                  // the chart draws ticks every 4 °C above a 14 °C range
+  if (axis[1] - axis[0] < 2) axis[1] = axis[0] + 2;
+  const grid = new Map(sensors.map((p) => [`${p.ix},${p.iy}`, p]));
+  return { n, hours, occ, axis, grid, layout, angle, zones, temps: temps.subarray(0, hours * n), occupied: occupied.subarray(0, hours), thr: null,
+    map: { status: 'ok', threshold: null, occupied: { start: S.occupied[0], end: S.occupied[1], hours: occ },
+           nx, ny, sensors } };
+}
+
+/** Cells of the Intensity / Frequency maps. The tool's maps colour one cell per (unique x, unique y), which only
+ *  works when the sensors sit on a grid along the X and Y axes. For other layouts:
+ *    1. the grid direction is found from the directions to every sensor's nearest neighbour, and the points are
+ *       turned by minus that angle, so the rows run level (the angle is shown with the file);
+ *    2. if the turned points then form one even grid (rows and columns evenly spaced, one point per cell, few
+ *       empty cells), each sensor gets one rectangle, as in the tool;
+ *    3. otherwise (zones with different spacing or offset grids) the turned plan is drawn as a fine raster: every
+ *       raster cell takes the value of the nearest sensor, up to 0.75 x that sensor's spacing. Edges stay straight
+ *       because the plan is level; the Affected area is then counted by floor area (raster cells).
+ *  Every cell carries the sensor's index k, so hover, click and the heatmap work on the real sensor. */
+function mapLayout(xs, ys, max) {
+  const n = xs.length;
+  const ux = [...new Set(xs)].sort((a, b) => a - b), uy = [...new Set(ys)].sort((a, b) => a - b);
+  const cell = (k, ix, iy) => ({ k, x: xs[k], y: ys[k], ix, iy, max: max[k] / 100, pct: 0 });
+  if (ux.length * uy.length <= 1.3 * n) {                       // an axis-aligned grid: the tool's own way
+    const xi = new Map(ux.map((v, i) => [v, i])), yi = new Map(uy.map((v, i) => [v, i]));
+    const seen = new Set();
+    const sensors = xs.map((x, k) => cell(k, xi.get(x), yi.get(ys[k])));
+    if (sensors.every((p) => !seen.has(`${p.ix},${p.iy}`) && seen.add(`${p.ix},${p.iy}`)))
+      return { nx: ux.length, ny: uy.length, sensors, layout: 'grid', angle: 0,
+               step: [ux.length > 1 ? (ux[ux.length - 1] - ux[0]) / (ux.length - 1) : 1, uy.length > 1 ? (uy[uy.length - 1] - uy[0]) / (uy.length - 1) : 1] };
+  }
+  // nearest neighbour of every sensor (its spacing and direction)
+  let index = pointIndex(xs, ys);
+  const nn = new Float64Array(n), nb = new Int32Array(n);
+  for (let k = 0; k < n; k++) [nb[k], nn[k]] = index.near(index.rough, xs[k], ys[k], 2, k);
+  const finite = [...nn].filter(Number.isFinite).sort((a, b) => a - b);
+  const typical = finite.length ? finite[Math.floor(finite.length / 2)] : index.rough;
+  for (let k = 0; k < n; k++) if (!Number.isFinite(nn[k]) || nn[k] > 3 * typical) nn[k] = typical;   // lone points
+  const finest = finite.length ? finite[Math.floor(finite.length * 0.05)] : index.rough;
+
+  // 1. grid direction (mean of 4 x the neighbour angles, so 0°, 90°, 180°, 270° count as the same direction)
+  let C = 0, S = 0, cnt = 0;
+  for (let k = 0; k < n; k++) {
+    const j = nb[k];
+    if (j < 0 || nn[k] > 1.2 * typical) continue;
+    const a = Math.atan2(ys[j] - ys[k], xs[j] - xs[k]);
+    C += Math.cos(4 * a); S += Math.sin(4 * a); cnt += 1;
+  }
+  let theta = cnt && Math.hypot(C, S) / cnt > 0.5 ? Math.atan2(S, C) / 4 : 0;   // only when most neighbours agree
+  if (theta) {                                                   // refine: mean deviation of the neighbour directions
+    const dev = [];                                              // near their median (coordinates have 2 decimals, so
+    for (let k = 0; k < n; k++) {                                // single angles come in steps; a median alone would
+      const j = nb[k];                                           // snap to one of them)
+      if (j < 0 || nn[k] > 1.2 * typical || nn[k] < 0.8 * typical) continue;
+      let d = Math.atan2(ys[j] - ys[k], xs[j] - xs[k]) - theta;
+      d -= Math.round(d / (Math.PI / 2)) * (Math.PI / 2);
+      dev.push(d);
+    }
+    if (dev.length) {
+      dev.sort((p, q) => p - q);
+      const med = dev[Math.floor(dev.length / 2)], mid = dev.filter((d) => Math.abs(d - med) < 0.05);
+      theta += mid.reduce((p, q) => p + q, 0) / mid.length;
+    }
+  }
+  if (Math.abs(theta) < 1e-3) theta = 0;
+  const c = Math.cos(-theta), s = Math.sin(-theta);
+  const u = xs.map((x, k) => x * c - ys[k] * s), v = xs.map((x, k) => x * s + ys[k] * c);
+  const angle = theta * 180 / Math.PI;
+
+  // 2. one even grid?
+  const groups = (vals) => {                                     // index of the row / column of every point
+    const order = [...vals.keys()].sort((a, b) => vals[a] - vals[b]);
+    const idx = new Array(vals.length), means = [];
+    let g = -1, sum = 0, m = 0, prev = -Infinity;
+    for (const k of order) {
+      if (vals[k] - prev > 0.35 * typical) { if (g >= 0) means.push(sum / m); g += 1; sum = 0; m = 0; }
+      idx[k] = g; sum += vals[k]; m += 1; prev = vals[k];
+    }
+    means.push(sum / m);
+    const gaps = means.slice(1).map((q, i) => (q - means[i]) / typical);
+    const even = gaps.filter((q) => q > 0.7 && q < 1.3).length >= 0.9 * gaps.length;
+    return { idx, count: means.length, even };
+  };
+  const cu = groups(u), cv = groups(v);
+  if (cu.even && cv.even && cu.count * cv.count <= 2.2 * n) {
+    const seen = new Set();
+    if ([...xs.keys()].every((k) => { const key = `${cu.idx[k]},${cv.idx[k]}`; return !seen.has(key) && seen.add(key); }))
+      return { nx: cu.count, ny: cv.count, sensors: xs.map((_, k) => cell(k, cu.idx[k], cv.idx[k])), layout: 'rotated', angle, step: [typical, typical] };
+  }
+
+  // 3. raster of the level plan: about half the finest spacing, at most ~250 cells along the longer side
+  const u0 = Math.min(...u), v0 = Math.min(...v), u1 = Math.max(...u), v1 = Math.max(...v);
+  const r = Math.max(finest / 2, (Math.max(u1 - u0, v1 - v0) + 2 * typical) / 250);
+  const gu0 = u0 - typical, gv0 = v0 - typical;
+  const nx = Math.ceil((u1 - u0 + 2 * typical) / r), ny = Math.ceil((v1 - v0 + 2 * typical) / r);
+  index = pointIndex(u, v, Math.max(...nn) * 0.75 + 1e-9);     // bucket = reach of a sensor
+  const sensors = [];
+  for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
+    const [k, d] = index.near(index.rough, gu0 + (ix + 0.5) * r, gv0 + (iy + 0.5) * r, 1);
+    if (k >= 0 && d <= 0.75 * nn[k]) sensors.push(cell(k, ix, iy));
+  }
+  return { nx, ny, sensors, layout: 'raster', angle, step: [r, r] };
+}
+
+/** Spatial hash of points: near(size, x, y, ring, skip) = [nearest point, distance] within `ring` buckets. */
+function pointIndex(px, py, size) {
+  const n = px.length;
+  const x0 = Math.min(...px), y0 = Math.min(...py), x1 = Math.max(...px), y1 = Math.max(...py);
+  const rough = size || Math.max(1e-6, Math.sqrt(((x1 - x0) * (y1 - y0) || 1) / n));
+  const m = new Map();
+  for (let k = 0; k < n; k++) {
+    const key = `${Math.floor((px[k] - x0) / rough)},${Math.floor((py[k] - y0) / rough)}`;
+    if (!m.has(key)) m.set(key, []);
+    m.get(key).push(k);
+  }
+  const near = (_, x, y, ring, skip = -1) => {
+    const bx = Math.floor((x - x0) / rough), by = Math.floor((y - y0) / rough);
+    let best = -1, bd = Infinity;
+    for (let i = bx - ring; i <= bx + ring; i++) for (let j = by - ring; j <= by + ring; j++) {
+      for (const k of m.get(`${i},${j}`) || []) {
+        if (k === skip) continue;
+        const d = (px[k] - x) ** 2 + (py[k] - y) ** 2;
+        if (d < bd) { bd = d; best = k; }
+      }
+    }
+    return [best, Math.sqrt(bd)];
+  };
+  return { rough, near };
+}
+
+/** Facade of every map cell (p.fac = 'N' | 'E' | 'S' | 'W', or null in the middle zone) and the lines between the zones
+ *  (in the 0..40 units of the tool's shading-glyph.js). The facades are the four sides of the grid's bounding rectangle
+ *  (Y = north); a cell belongs to the nearest side when it is within the perimeter depth: 10 m as in the tool, at most a
+ *  quarter of the shorter side. Equal distances to two sides = the diagonal from the corner, as in the tool. */
+function facades(nx, ny, sensors, [sx, sy]) {
+  const W = nx * sx, H = ny * sy, depth = Math.min(10, W / 4, H / 4);
+  for (const p of sensors) {
+    const w = (p.ix + 0.5) * sx, e = W - w, s = (p.iy + 0.5) * sy, n = H - s, m = Math.min(w, e, s, n);
+    p.fac = m > depth ? null : m === n ? 'N' : m === s ? 'S' : m === w ? 'W' : 'E';
+  }
+  const a = (40 * depth) / W, b = (40 * depth) / H;
+  return [[0, 0, a, b], [40, 0, 40 - a, b], [0, 40, a, 40 - b], [40, 40, 40 - a, 40 - b],
+          [a, b, 40 - a, b], [40 - a, b, 40 - a, 40 - b], [40 - a, 40 - b, a, 40 - b], [a, 40 - b, a, b]];
+}
+
+/** Blinds = Yes for a file and a limit (build_blinds.py): temperatures above the limit set to the limit, Frequency 0 %,
+ *  shade = occupied hours the blinds are down (the hours the original data are above the limit). */
+function blindsMap(f, thr) {
+  const d = f.data;
+  d.blindsBy = d.blindsBy || {};
+  if (!d.blindsBy[thr]) {
+    const pct = pctOf(f, thr);
+    d.blindsBy[thr] = { ...d.map, case: `${f.id}_B`, blinds: true, blinds_limit: thr, threshold: thr, zones: d.zones,
+      sensors: d.map.sensors.map((p) => ({ ...p, max: Math.min(p.max, thr), pct: 0, shade: Math.round((pct[p.k] * d.occ) / 100) })) };
+  }
+  return d.blindsBy[thr];
+}
+
+/** The year of the grid point in cell (ix, iy) of a file, unclamped (the hour-of-day card of a facade). */
+globalThis.TC.series = async (id, ix, iy) => {
+  const f = files.find((g) => g.id === String(id).replace(/_B$/, '') && g.status === 'ok');
+  const p = f && f.data.grid.get(`${ix},${iy}`);
+  if (!p) return { status: 'error' };
+  const { temps, n, hours } = f.data, out = new Array(hours);
+  for (let h = 0; h < hours; h++) out[h] = temps[h * n + p.k] / 100;
+  return { status: 'ok', temps: out };
+};
+
+function showSensor(p) {                                       // heatmap of one sensor of the file on screen
+  $('heatmap').classList.toggle('heat-idle', !currentSelection());   // no grid point chosen: greyed out, with a hint (as the tool)
+  if (!p || !current || !current.data) return;
+  const { temps, n, hours, axis } = current.data;
+  const series = { status: 'ok', x: p.x, y: p.y, count: hours, temps: new Array(hours), lo: axis[0], hi: axis[1] };
+  const cap = settings.blinds ? crit().thr : Infinity;          // Blinds = Yes: held at the limit
+  for (let h = 0; h < hours; h++) series.temps[h] = Math.min(cap, temps[h * n + p.k] / 100);
+  initHeatmap(series);
+  $('emptyHeat').hidden = true;
+}
+
+function show(f) {
+  if (!f || f.status !== 'ok') return;
+  current = f;
+  frequencies(f);
+  $('caseName').textContent = f.name.replace(/\.csv$/i, '');
+  $('emptyResult').hidden = true;
+  const data = settings.blinds ? blindsMap(f, crit().thr) : f.data.map;
+  if (!started) { started = true; initSensorMaps(data, { selected: null, onSelect: showSensor, onClear: showSensor }); }
+  else setSensorData(data);
+  const sel = currentSelection();
+  showSensor((sel && f.data.grid.get(`${sel.ix},${sel.iy}`)) || currentWorst());
+  hourly.refresh();
+  renderList();
+}
+
+/** No file left: the empty panels, as when the page opens. */
+function showNothing() {
+  $('caseName').textContent = '';
+  $('emptyResult').hidden = false;
+  $('emptyHeat').hidden = false;
+}
+
+const shownRows = new WeakSet();                                // rows already on screen (only new ones fade in)
+function renderList() {
+  const { thr, limit } = crit();
+  const list = $('filesList');
+  const before = list.offsetHeight;
+  list.replaceChildren(...files.map((f) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = `file-row ${f.status}${f === current ? ' active' : ''}${shownRows.has(f) ? '' : ' new'}`;
+    shownRows.add(f);
+    let info = 'Reading…';
+    if (f.status === 'failed') info = `Not read: ${f.error}`;
+    if (f.status === 'ok') {
+      frequencies(f);
+      const s = f.data.map.sensors, mx = Math.max(...s.map((p) => p.max)), mp = Math.max(...s.map((p) => p.pct));
+      const area = (100 * s.filter((p) => p.pct > limit).length) / s.length;
+      const turn = f.data.angle ? `grid turned ${f.data.angle.toFixed(1)}°, map turned to level it` : '';
+      const note = f.data.layout === 'raster' ? ` (uneven grid: drawn by floor area${turn ? '; ' + turn : ''})`
+        : turn ? ` (${turn})` : '';
+      info = `${f.data.n} grid points${note} · max <b class="${level(mx, thr, thr + 0.5)}">${mx.toFixed(1)}°C</b> · ` +
+             `<b class="${level(mp, limit, limit + 1)}">${mp.toFixed(1)}%</b> · ${area.toFixed(0)}% of floor above ${limit}%`;
+    }
+    row.innerHTML = `<span class="file-name"></span><span class="file-info">${info}</span>`;
+    row.querySelector('.file-name').textContent = f.name;
+    row.title = f.name;
+    row.addEventListener('click', () => { if (f !== current) show(f); });
+    if (f.status !== 'loading') {                               // any file can be removed, also the only one
+      const x = document.createElement('span');
+      x.className = 'file-remove'; x.textContent = '×'; x.title = 'Remove from the list';
+      x.addEventListener('click', (e) => {
+        e.stopPropagation();
+        files.splice(files.indexOf(f), 1);
+        if (f === current) { current = null; const next = files.find((g) => g.status === 'ok'); if (next) show(next); else showNothing(); }
+        renderList();
+      });
+      row.appendChild(x);
+    }
+    return row;
+  }));
+  slideHeight(list, before);                                   // the section below slides instead of jumping
+  const ok = files.filter((f) => f.status === 'ok').length;
+  $('filesFoot').textContent = `${ok} file${ok === 1 ? '' : 's'} loaded · ${thr} °C, limit ${limit}% · ` +
+    `occupied ${S.occupied[0] - 1}:00–${S.occupied[1]}:00 (hour stamps ${S.occupied[0]}–${S.occupied[1]})`;
+  updateCompare();
+}
+
+let fileSeq = 0;
+async function load(name, getText) {
+  const old = files.find((f) => f.name === name);              // the same file again replaces the old copy
+  const f = { name, id: `${name}#${++fileSeq}`, status: 'loading' };   // id: the hourly maps keep their days per id
+  if (old) files[files.indexOf(old)] = f; else files.push(f);
+  if (old && old === current) current = null;
+  renderList();
+  await new Promise((r) => setTimeout(r, 30));                 // let the list show "Reading…" first
+  try {
+    f.data = parseCsv(await getText());
+    f.status = 'ok';
+  } catch (err) {
+    f.status = 'failed'; f.error = err.message || String(err);
+  }
+  if (f.status === 'ok') show(f);                               // a new file is shown as soon as it is read
+  else renderList();
+}
+
+// ── Customization panel ──────────────────────────────────────────────────────────────────────────────
+function refresh() {                                            // settings changed: scales, frequencies, everything redrawn
+  applyScales();
+  save();
+  buildEditors();
+  if (current) show(current); else renderList();
+}
+
+/** The tool's Blinds icon (frontend/assets/TC guide, as components/selectors/var-icons.js). */
+const blindsIcon = (on) => `./tool/assets/TC%20guide/${on ? 'blinds_yes' : 'blinds_no'}.png`;
+
+function buildBlinds() {
+  $('blindsIcon').src = blindsIcon(!!settings.blinds);
+  $('blindsGroup').replaceChildren(...['No', 'Yes'].map((label) => {
+    const b = document.createElement('button');
+    const on = label === 'Yes';
+    b.type = 'button';
+    b.className = `opt${!!settings.blinds === on ? ' active' : ''}`;
+    b.textContent = label;
+    b.addEventListener('click', () => { if (!!settings.blinds !== on) { settings.blinds = on; buildBlinds(); refresh(); } });
+    return b;
+  }));
+}
+
+function buildCrit() {
+  const g = $('critGroup');
+  g.replaceChildren(...CRITS.map((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `opt${i === settings.crit ? ' active' : ''}`;
+    b.textContent = `${c.thr} °C · ${c.limit}%`;
+    b.addEventListener('click', () => { if (settings.crit !== i) { settings.crit = i; buildCrit(); refresh(); } });
+    return b;
+  }));
+}
+
+/** One scale editor: a colour per step, and between the colours the limit where the next colour starts. */
+function scaleEditor(el, colors, edges, locked, step, onChange) {
+  el.style.setProperty('--n', colors.length);
+  const cells = colors.map((c, i) => {
+    const inp = document.createElement('input');
+    inp.type = 'color'; inp.value = c; inp.title = `Colour ${i + 1}`;
+    inp.addEventListener('change', () => { colors[i] = inp.value; onChange(); });
+    return inp;
+  });
+  // Changing a limit moves every limit to its right by the same amount (their spacing stays); it must stay above
+  // the limit to its left. ▲ / ▼ step by `step`.
+  const setEdge = (i, value, inp) => {
+    const ok = Number.isFinite(value) && (i === 0 || value > edges[i - 1]);
+    inp.classList.toggle('bad', !ok);
+    inp.title = ok ? `Upper limit of colour ${i + 1}` : 'Each limit must be higher than the one before';
+    if (!ok) return;
+    const delta = value - edges[i];
+    for (let j = i; j < edges.length; j++) edges[j] = Math.round((edges[j] + delta) * 100) / 100;
+    onChange();
+  };
+  const edgeCells = colors.map((_, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'edge';
+    if (i >= edges.length) return wrap;                          // the last colour has no upper limit
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.step = 'any'; inp.value = fmt(edges[i]);
+    inp.readOnly = locked.includes(i);
+    inp.title = inp.readOnly ? 'Set by the comfort criterion' : `Upper limit of colour ${i + 1}`;
+    inp.addEventListener('change', () => setEdge(i, parseFloat(inp.value), inp));
+    const arrow = (text, dir) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'step'; b.textContent = text;
+      b.title = `${dir > 0 ? 'Up' : 'Down'} ${step} (the limits to the right move with it)`;
+      b.disabled = inp.readOnly;
+      b.addEventListener('click', () => setEdge(i, Math.round((edges[i] + dir * step) * 100) / 100, inp));
+      return b;
+    };
+    wrap.append(arrow('▲', 1), inp, arrow('▼', -1));
+    return wrap;
+  });
+  el.replaceChildren(...cells, ...edgeCells);
+}
+
+function buildDetail() {
+  $('detailGroup').replaceChildren(...[['Normal', false], ['Detailed', true]].map(([label, on]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `opt${!!settings.pctDetail === on ? ' active' : ''}`;
+    b.textContent = label;
+    b.addEventListener('click', () => { if (!!settings.pctDetail !== on) { settings.pctDetail = on; buildDetail(); refresh(); } });   // (refresh rebuilds the editor for that scale)
+    return b;
+  }));
+}
+
+function buildEditors() {
+  scaleEditor($('editMax'), settings.maxColors, settings.maxEdges[settings.crit], [], 1, refresh);
+  scaleEditor($('editPct'), settings.pctDetail ? settings.pctDetailColors : settings.pctColors,
+    (settings.pctDetail ? settings.pctDetailEdges : settings.pctEdges)[settings.crit], [0, 1], 1, refresh);
+  scaleEditor($('editAnnual'), settings.annualColors, settings.annualEdges, [], 1, refresh);
+}
+$('stdAnnual').addEventListener('click', () => {
+  settings.annualColors = [...DEFAULTS.annualColors]; settings.annualEdges = [...DEFAULTS.annualEdges];
+  refresh();
+});
+
+$('stdMax').addEventListener('click', () => {
+  settings.maxEdges[settings.crit] = [20, 26, 27, 28, 29, 30, 31, 32];
+  refresh();
+});
+$('fitMax').addEventListener('click', () => {                   // spread the Intensity colours over the file's range
+  if (!current) return;
+  const m = current.data.map.sensors.map((p) => p.max);
+  const lo = Math.floor(Math.min(...m)), hi = Math.ceil(Math.max(...m));
+  const step = Math.max(0.5, Math.ceil(((hi - lo) / 6) * 2) / 2);
+  // the first limit (below it = white) stays where it is, so the heatmap keeps its colours below the file's range
+  settings.maxEdges[settings.crit] = settings.maxEdges[settings.crit].map((e, i) => (i === 0 ? Math.min(e, lo - step) : lo + (i - 1) * step));
+  refresh();
+});
+$('resetScales').addEventListener('click', () => {
+  settings = { ...structuredClone(DEFAULTS), crit: settings.crit, blinds: settings.blinds, pctDetail: settings.pctDetail };
+  refresh();
+});
+
+$('addBtn').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', async (e) => {
+  const chosen = [...e.target.files];
+  e.target.value = '';
+  for (const file of chosen) await load(file.name, () => file.text());
+});
+
+// ── Smooth open / close of the Files and Customization sections ────────────────────────────────────────
+const EASE = { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' };
+/** Animate an element from its old height to its new one (after its content changed). */
+function slideHeight(el, from) {
+  const to = el.offsetHeight;
+  if (!from || from === to || !el.offsetParent) return;
+  el.style.overflow = 'hidden';
+  el.animate([{ height: `${from}px` }, { height: `${to}px` }], EASE).onfinish = () => { el.style.overflow = ''; };
+}
+document.querySelectorAll('details.custom').forEach((d) => {
+  const body = document.createElement('div');                   // everything under the header, in one box to animate
+  body.className = 'custom-content';
+  [...d.children].filter((c) => c.tagName !== 'SUMMARY').forEach((c) => body.appendChild(c));
+  d.appendChild(body);
+  let anim = null;
+  d.querySelector('summary').addEventListener('click', (e) => {
+    e.preventDefault();
+    const closing = d.open && !d.classList.contains('closing');
+    const from = d.open ? body.offsetHeight : 0;                   // a closed section counts as 0 high
+    if (anim) anim.cancel();
+    body.style.overflow = 'hidden';
+    if (closing) {
+      d.classList.add('closing');                                // arrow turns at once
+      anim = body.animate([{ height: `${from}px`, opacity: 1 }, { height: '0px', opacity: 0 }], EASE);
+      anim.onfinish = () => { d.open = false; d.classList.remove('closing'); body.style.overflow = ''; anim = null; };
+    } else {
+      d.classList.remove('closing');
+      d.open = true;
+      const to = body.scrollHeight;
+      anim = body.animate([{ height: `${from}px`, opacity: from ? 1 : 0 }, { height: `${to}px`, opacity: 1 }], EASE);
+      anim.onfinish = () => { body.style.overflow = ''; anim = null; };
+    }
+  });
+});
+
+// ── Maximize a map, and zoom / pan both maps together ──────────────────────────────────────────────────
+// The tool draws the maps on <canvas>; zoom and pan are a CSS transform on the canvas, so the tool's hover and click
+// (which read the canvas position on screen) keep working. A drag does not count as a click on a sensor.
+[['sub-panel-6', 'max'], ['sub-panel-7', 'pct']].forEach(([id, metric]) => {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'max-btn'; btn.textContent = '⤢'; btn.title = 'Maximize this map';
+  btn.addEventListener('click', () => {
+    const r = $('result'), on = r.classList.contains(`max-${metric}`);
+    r.classList.remove('max-max', 'max-pct');
+    if (!on) r.classList.add(`max-${metric}`);
+    document.querySelectorAll('.max-btn').forEach((b) => { b.textContent = '⤢'; b.title = 'Maximize this map'; });
+    if (!on) { btn.textContent = '⤡'; btn.title = 'Back to the three panels'; }
+  });
+  $(id).querySelector('.panel-title').appendChild(btn);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !document.querySelector('.heat-popup-overlay:not([hidden])')) {
+    const b = document.querySelector('#result.max-max #sub-panel-6 .max-btn, #result.max-pct #sub-panel-7 .max-btn');
+    if (b) b.click();
+  }
+});
+
+const view = { s: 1, fx: 0, fy: 0 };                            // scale, and shift as a share of the canvas size
+const maps = [...document.querySelectorAll('canvas.sensor-map')];
+function applyView() {
+  for (const c of maps) {
+    const w = c.offsetWidth, h = c.offsetHeight;
+    const s = view.s, tx = view.fx * w, ty = view.fy * h;
+    c.style.transform = s === 1 ? '' : `translate(${tx}px, ${ty}px) scale(${s})`;
+    // show only what falls inside the map's own box (clip-path is in the canvas' own, unzoomed units)
+    c.style.clipPath = s === 1 ? '' : `inset(${-ty / s}px ${w - (w - tx) / s}px ${h - (h - ty) / s}px ${-tx / s}px)`;
+  }
+  document.querySelectorAll('.zoom-level').forEach((e) => { e.textContent = `${Math.round(view.s * 100)}%`; });
+}
+document.addEventListener('tc-zoom-reset', () => { view.s = 1; view.fx = 0; view.fy = 0; applyView(); });   // (Blinds = Yes)
+function zoomAt(c, factor, clientX, clientY) {                  // zoom one map around a point on screen; the other follows
+  if ($('result').classList.contains('no-zoom')) return;
+  const w = c.offsetWidth, h = c.offsetHeight, r = c.getBoundingClientRect();
+  const s2 = Math.min(30, Math.max(1, view.s * factor));
+  const qx = (clientX - r.left) / view.s, qy = (clientY - r.top) / view.s;   // point in the unzoomed canvas
+  const lx = r.left - view.fx * w, ly = r.top - view.fy * h;                 // canvas position without the shift
+  let tx = clientX - lx - s2 * qx, ty = clientY - ly - s2 * qy;
+  view.s = s2;
+  view.fx = Math.min(0, Math.max(1 - s2, tx / w)); view.fy = Math.min(0, Math.max(1 - s2, ty / h));
+  if (s2 === 1) { view.fx = 0; view.fy = 0; }
+  applyView();
+}
+maps.forEach((c) => {
+  const wrap = c.parentElement;
+  wrap.classList.add('zoomable');
+  const bar = document.createElement('div');
+  bar.className = 'map-zoom';
+  bar.innerHTML = '<button type="button" title="Zoom in">+</button><button type="button" title="Zoom out">−</button>' +
+    '<button type="button" title="Whole map">⟲</button><div class="zoom-level">100%</div>';
+  const [inB, outB, resetB] = bar.querySelectorAll('button');
+  const centre = (f) => { const r = c.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    zoomAt(c, f, Math.max(r.left, wr.left) / 2 + Math.min(r.right, wr.right) / 2, Math.max(r.top, wr.top) / 2 + Math.min(r.bottom, wr.bottom) / 2); };
+  inB.addEventListener('click', () => centre(1.5));
+  outB.addEventListener('click', () => centre(1 / 1.5));
+  resetB.addEventListener('click', () => { view.s = 1; view.fx = 0; view.fy = 0; applyView(); });
+  // (no + / − / ⟲ buttons: the map takes the whole panel; mouse wheel zooms, a double-click shows the whole map again)
+  c.addEventListener('dblclick', () => { view.s = 1; view.fx = 0; view.fy = 0; applyView(); });
+  wrap.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(c, e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
+  let drag = null, moved = false;
+  c.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || view.s === 1) return;
+    drag = { x: e.clientX, y: e.clientY, fx: view.fx, fy: view.fy }; moved = false;
+    c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) < 4) return;
+    moved = true; wrap.classList.add('panning');
+    const s2 = view.s;
+    view.fx = Math.min(0, Math.max(1 - s2, drag.fx + dx / c.offsetWidth));
+    view.fy = Math.min(0, Math.max(1 - s2, drag.fy + dy / c.offsetHeight));
+    applyView();
+  });
+  const end = () => { drag = null; wrap.classList.remove('panning'); };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+  c.addEventListener('click', (e) => { if (moved) { e.stopImmediatePropagation(); moved = false; } }, true);   // a drag is not a click
+  new ResizeObserver(applyView).observe(wrap);
+});
+
+// ── Hourly maps (the tool's hourly-maps.js; the days come from the CSV in the browser) ──────────────────────────────
+// Three columns, same markup as the tool; the dashed marks on the hour sliders show this viewer's occupied hours.
+{
+  const a = S.occupied[0] - 1, b = S.occupied[1];             // stamp h = the hour ending at h:00
+  const col = (key, name, date) => `<div class="hourly-col" data-season="${key}">
+      <button type="button" class="hourly-head" title="Click to choose another date"><span class="hh-name">${name}</span><small class="hh-date">${date}</small><span class="hh-caret">&#9662;</span></button>
+      <input type="date" class="hourly-date" min="2001-01-01" max="2001-12-31" aria-label="Date of the ${name} map" tabindex="-1">
+      <div class="hourly-canvas"><canvas></canvas></div>
+      <div class="hourly-slide"><span>Hour</span><span class="hourly-track"><input type="range" class="hourly-slider" min="0" max="23" step="1" value="12" aria-label="Hour of the day, ${name} map"
+        style="--a: calc(8px + (100% - 16px) * ${a} / 23); --b: calc(8px + (100% - 16px) * ${b} / 23)"><span class="hourly-mark" style="--h:${a}" title="Occupied hours start ${String(a).padStart(2, '0')}:00"><i>${a}</i></span><span class="hourly-mark" style="--h:${b}" title="Occupied hours end ${b}:00"><i>${b}</i></span></span><b class="hourly-hour">12:00</b></div>
+    </div>`;
+  $('hourlyMaps').innerHTML = col('spring', 'Spring / Autumn', '19 May') + col('summer', 'Summer', '17 July') + col('winter', 'Winter', '18 January');
+}
+/** One day of a loaded file, as the tool's /api/sensor-day: temps[hour][cell] in °C, one value per map cell
+ *  (row of the CSV = day * 24 + hour, the tool's rule). */
+async function fetchDay({ case: id, day }) {
+  const f = files.find((g) => g.id === String(id).replace(/_B$/, '') && g.status === 'ok');
+  if (!f) return { status: 'error' };
+  const { temps, n, hours, map } = f.data;
+  if (day < 0 || (day + 1) * 24 > hours) return { status: 'error' };
+  const ks = map.sensors.map((p) => p.k), out = [];
+  for (let h = 0; h < 24; h++) {
+    const base = (day * 24 + h) * n;
+    out.push(ks.map((k) => temps[base + k] / 100));
+  }
+  return { status: 'ok', day, hours: 24, count: ks.length, temps: out };
+}
+/** One hour of the day over the whole year, as the tool's /api/sensor-hour-year: per map cell, the number of days its
+ *  temperature at that hour is above `limit` (row of the CSV = day * 24 + hour). Blinds: the same count (the days the blinds are down). */
+async function fetchHourYear({ case: id, hour, limit }) {
+  const f = files.find((g) => g.id === String(id).replace(/_B$/, '') && g.status === 'ok');
+  if (!f) return { status: 'error' };
+  const { temps, n, hours, map } = f.data;
+  const days = Math.floor(hours / 24), thr = Math.round(limit * 100);
+  // seasons as the tool (day 0 = 1 January): June-August summer, December-February winter, the rest spring / autumn
+  const seasonOf = (d) => (d >= 151 && d < 243 ? 'summer' : d < 59 || d >= 334 ? 'winter' : 'shoulder');
+  const keys = ['summer', 'winter', 'shoulder'];
+  const seasons = Object.fromEntries(keys.map((k) => [k, { days: 0, over: new Array(map.sensors.length).fill(0) }]));
+  const over = new Array(map.sensors.length).fill(0);
+  for (let d = 0; d < days; d++) {
+    const sk = seasons[seasonOf(d)], base = (d * 24 + hour) * n;
+    sk.days++;
+    map.sensors.forEach((p, i) => { if (temps[base + p.k] > thr) { over[i]++; sk.over[i]++; } });
+  }
+  return { status: 'ok', hour, limit, days, count: over.length, over, seasons };
+}
+const hourly = initHourlyMaps({ fetchDay, fetchHourYear, getCase: () => (current ? current.id + (settings.blinds ? '_B' : '') : null) });
+
+// ── Side by side comparisons: Option A and Option B, any loaded file each, each with its own limit ──────────────────
+const levelT = (v, lim) => (v <= lim ? 'kpi-ok' : v <= lim + 0.5 ? 'kpi-warn' : 'kpi-bad');   // a temperature AT the limit is fine
+const CHART_TALL = 370 / 380;
+const cmp = ['opa', 'opb'].map((id, i) => {
+  const root = $(id);
+  const body = (sel, html) => {
+    const div = document.createElement('div');
+    div.className = 'cmp-body'; div.innerHTML = html;
+    root.querySelector(sel).appendChild(div);
+    return div;
+  };
+  const mapBox = (metric, caption) => `<div class="map-box">
+      <div class="map-canvas-wrap"><canvas class="cmp-map" data-metric="${metric}"></canvas></div>
+      <div class="map-caption">${caption}</div>
+      <div class="map-legend" data-scale="${metric}"${metric === 'max' ? ' data-skip-first="1" data-unit="°C"' : ''}></div>
+      <div class="cmp-kpi" data-kpi="${metric}"></div>
+    </div>`;
+  const o = { root, index: i, file: null, crit: null };
+  o.select = body('.cmp-limit', '<div class="cmp-limit-row"><span class="cmp-limit-title">File</span><select class="cmp-file" aria-label="File of this option"></select></div>')
+    .querySelector('select');
+  o.vars = body('.cmp-vars', '<div class="cmp-var-box"><div class="cmp-var-title">Limit</div><div class="opt-row"><div class="opt-group cmp-crit"></div></div></div>' +
+    '<div class="cmp-var-box"><div class="cmp-var-title">Blinds</div><div class="opt-row"><div class="opt-icon" aria-hidden="true"><img class="cmp-blinds-icon" src="" alt=""></div><div class="opt-group cmp-blinds"></div></div></div>' +
+    '<dl class="cmp-dl"></dl><div class="cmp-case"></div>');
+  body('.cmp-int', mapBox('max', 'Maximum Corrected Operative Temperature (°C)'));
+  body('.cmp-freq', mapBox('pct', '% of occupied hours when COT is higher than <span data-cmp-threshold>26</span>°C'));
+  body('.cmp-aff', `<div class="map-box"><div class="map-canvas-wrap cmp-aff-chart"></div>
+      <div class="map-caption">% of occupied hours when COT is higher than <span data-cmp-threshold>26</span>°C</div></div>`);
+  o.maps = [...root.querySelectorAll('canvas.cmp-map')];
+  o.aff = root.querySelector('.cmp-aff-chart');
+  o.select.addEventListener('change', () => { o.file = files.find((f) => f.id === o.select.value) || null; o.chosen = !!o.file; drawCompare(); });
+  o.vars.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-crit]');
+    if (b) { o.crit = Number(b.dataset.crit); drawCompare(); }
+    const bl = e.target.closest('button[data-blinds]');
+    if (bl) { o.blinds = bl.dataset.blinds === 'Yes'; drawCompare(); }
+  });
+  const redraw = () => drawOption(o);
+  o.maps.forEach((c) => new ResizeObserver(redraw).observe(c.parentElement));   // also when the tab becomes visible
+  new ResizeObserver(redraw).observe(o.aff);
+  return o;
+});
+
+/** The numbers of an option, for its box and to mark what differs from the other option. */
+function optionStats(o) {
+  if (!o.file || o.file.status !== 'ok') return null;
+  const c = CRITS[o.crit ?? settings.crit], blinds = o.blinds ?? !!settings.blinds;
+  const data = blinds ? blindsMap(o.file, c.thr) : mapFor(o.file, c.thr), s = data.sensors;
+  const mx = Math.max(...s.map((p) => p.max)), mp = Math.max(...s.map((p) => p.pct));
+  const shade = blinds ? Math.max(...s.map((p) => p.shade)) / o.file.data.occ * 100 : null;
+  return { c, data, blinds, mx, mp, shade, area: (100 * s.filter((p) => p.pct > c.limit).length) / s.length };
+}
+
+function drawOption(o) {
+  const st = optionStats(o);
+  o.root.querySelector('.cmp-empty').hidden = !!st;
+  if (!st || !o.root.offsetWidth) return;                       // (the tab is hidden: drawn when it is shown)
+  const ci = o.crit ?? settings.crit, scales = scalesOf(ci);
+  o.maps.forEach((c) => drawMap(c, st.data, c.dataset.metric, scales));
+  o.root.querySelectorAll('.map-legend').forEach((e) => buildLegend(e, scales));
+  const affW = Math.round(o.aff.clientWidth) || 230;
+  drawAffectedChart(o.aff, st.data, affW >= 235 ? 1.25 : affW >= 185 ? 1.4 : 1.1, scales, affW, CHART_TALL);
+  o.root.querySelectorAll('[data-cmp-threshold]').forEach((e) => { e.textContent = st.c.thr; });
+  o.root.querySelectorAll('.cmp-kpi[data-kpi]').forEach((k) => {
+    const v = k.dataset.kpi === 'max' ? st.mx : st.mp;
+    k.className = `cmp-kpi ${k.dataset.kpi === 'max' ? levelT(v, st.c.thr) : level(v, st.c.limit, st.c.limit + 1)}`;
+    k.textContent = '';                                        // (as the tool: the colour only, no number under the maps)
+  });
+  const other = optionStats(cmp[1 - o.index]);
+  const rows = [
+    ['Grid points', `${o.file.data.n}`, other && `${cmp[1 - o.index].file.data.n}`],
+    ['Highest Intensity', `<b class="${levelT(st.mx, st.c.thr)}">${st.mx.toFixed(1)} °C</b>`, other && `<b class="${levelT(other.mx, other.c.thr)}">${other.mx.toFixed(1)} °C</b>`],
+    ['Highest Frequency', `<b class="${level(st.mp, st.c.limit, st.c.limit + 1)}">${st.mp.toFixed(1)}%</b>`, other && `<b class="${level(other.mp, other.c.limit, other.c.limit + 1)}">${other.mp.toFixed(1)}%</b>`],
+    [`Floor area above ${st.c.limit}%`, `${st.area.toFixed(0)}%`, other && `${other.area.toFixed(0)}%`],
+    ['Occupied hours', `${o.file.data.occ}`, other && `${cmp[1 - o.index].file.data.occ}`],
+  ];
+  if (st.blinds || (other && other.blinds)) rows.push(['Blinds down (highest)', st.blinds ? `${st.shade.toFixed(1)}%` : '–',
+    other && (other.blinds ? `${other.shade.toFixed(1)}%` : '–')]);
+  o.vars.querySelector('.cmp-dl').innerHTML = rows.map(([t, v, w]) =>
+    `<dt>${t}</dt><dd${other && v !== w ? ' class="diff" title="Differs from the other option"' : ''}>${v}</dd>`).join('');
+  o.vars.querySelector('.cmp-case').textContent = o.file.name;
+}
+
+function drawCompare() {
+  cmp.forEach((o) => {
+    o.vars.querySelector('.cmp-crit').innerHTML = CRITS.map((c, i) =>
+      `<button type="button" class="opt${i === (o.crit ?? settings.crit) ? ' active' : ''}" data-crit="${i}">${c.thr}°C, ${c.limit}%</button>`).join('');
+    const bl = o.blinds ?? !!settings.blinds;
+    o.vars.querySelector('.cmp-blinds-icon').src = blindsIcon(bl);
+    o.vars.querySelector('.cmp-blinds').innerHTML = ['No', 'Yes'].map((v) =>
+      `<button type="button" class="opt${(v === 'Yes') === bl ? ' active' : ''}" data-blinds="${v}">${v}</button>`).join('');
+  });
+  cmp.forEach(drawOption);
+}
+
+/** The list of files changed: the file choices of both options (A = first file, B = second, until one is chosen). */
+function updateCompare() {
+  const ok = files.filter((f) => f.status === 'ok');
+  cmp.forEach((o, i) => {
+    if (!o.chosen || !o.file || !ok.includes(o.file)) {       // not chosen yet, removed or read again: the same name, else the default
+      o.file = (o.chosen && o.file && ok.find((f) => f.name === o.file.name)) || ok[Math.min(i, ok.length - 1)] || null;
+      if (!o.file) o.chosen = false;
+    }
+    o.select.replaceChildren(...ok.map((f) => {
+      const op = document.createElement('option');
+      op.value = f.id; op.textContent = f.name.replace(/\.csv$/i, ''); op.selected = f === o.file;
+      return op;
+    }));
+  });
+  drawCompare();
+}
+
+// ── The two tabs of the page ──────────────────────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-tab[data-tab]').forEach((t) => t.addEventListener('click', () => {
+  document.querySelectorAll('.nav-tab[data-tab]').forEach((x) => x.classList.toggle('active', x === t));
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${t.dataset.tab}`));
+  if (t.dataset.tab === 'compare') drawCompare();
+}));
+
+applyScales();
+buildCrit();
+buildBlinds();
+buildDetail();
+buildEditors();
+renderList();
+$('emptyHeat').textContent = 'Add a raw CSV file to see the heatmap.';
+// static site: no files at start, use + Add files
+</script>
+</body>
+</html>
