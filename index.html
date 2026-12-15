@@ -64,6 +64,12 @@
   .scale-edit .edge input::-webkit-inner-spin-button, .scale-edit .edge input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .scale-edit .edge input[readonly] { background: var(--seg-track-bg); color: var(--text-faint); }
   .scale-edit .edge input.bad { border-color: #c8372d; background: #fdecea; }
+  .scale-edit .add-del { display: flex; justify-content: center; gap: 1px; }
+  .scale-edit .add-del button { flex: 1 1 0; min-width: 0; max-width: 16px; height: 14px; padding: 0; border: 1px solid transparent; border-radius: 3px;
+    background: transparent; cursor: pointer; font-size: 11px; line-height: 1; color: var(--text-faint); }
+  .scale-edit .add-del button:hover:not(:disabled) { border-color: #8a94a0; background: #e6eef6; color: #223043; }
+  .scale-edit .add-del button.del:hover:not(:disabled) { background: #fdecea; color: #c8372d; border-color: #c8372d; }
+  .scale-edit .add-del button:disabled { visibility: hidden; }
   .c-buttons { display: flex; gap: 6px; margin-top: 6px; }
   .c-btn { cursor: pointer; font: inherit; font-size: clamp(9px, .68vw, 12px); font-weight: 700; padding: 3px 10px; border-radius: 9px;
     border: 1px solid var(--color-accent-blue-dark); background: #fff; color: var(--color-accent-blue-dark); }
@@ -172,7 +178,7 @@
               <div class="c-label">Intensity scale <small>°C, upper limit of each colour</small></div>
               <div class="scale-edit" id="editMax"></div>
               <div class="c-buttons"><button type="button" class="c-btn" id="fitMax">Fit to file</button>
-                <button type="button" class="c-btn" id="stdMax" title="Limits 20, 26, 27, 28, 29, 30, 31, 32 °C">Reset to 20, 26–32</button></div>
+                <button type="button" class="c-btn" id="stdMax" title="Limits 20, 26, 27, 28, 29, 30, 31, 32 °C (and the default colours, if steps were added or removed)">Reset to 20, 26–32</button></div>
             </div>
             <div>
               <div class="c-label">Frequency scale <small>%, upper limit of each colour</small></div>
@@ -182,9 +188,9 @@
             <div>
               <div class="c-label">Hourly annual maps scale <small>% of days, upper limit of each colour</small></div>
               <div class="scale-edit" id="editAnnual"></div>
-              <div class="c-buttons"><button type="button" class="c-btn" id="stdAnnual" title="Limits 0, 5, 10, 15, 20, 25, 30 % and the default colours">Reset to 0, 5–30</button></div>
+              <div class="c-buttons"><button type="button" class="c-btn" id="stdAnnual" title="Limits 0, 5, 10, 15, 20, 25, 30 % and the default colours and steps">Reset to 0, 5–30</button></div>
             </div>
-            <div class="c-buttons"><button type="button" class="c-btn" id="resetScales">Reset colours and ranges</button></div>
+            <div class="c-buttons"><button type="button" class="c-btn" id="resetScales">Reset colours, steps and ranges</button></div>
             <div>
               <div class="c-label">Blinds <small>closed whenever a grid point is above the limit</small></div>
               <div class="opt-row blinds-row"><div class="opt-icon" aria-hidden="true"><img id="blindsIcon" src="" alt=""></div>
@@ -305,7 +311,7 @@ const level = (v, ok, warn) => (v < ok ? 'kpi-ok' : v <= warn ? 'kpi-warn' : 'kp
 const fmt = (v) => String(+v.toFixed(2));
 
 // ── Settings: comfort criterion + colour scales (kept in localStorage) ──────────────────────────────
-// Same presets as the tool's limits (sensor-map.js LIMITS): the Intensity steps start at the threshold, the green
+// The tool's limits (sensor-map.js LIMITS: 26 and 28) plus 24 °C, 3 % for the viewer only: the Intensity steps start at the threshold, the green
 // Frequency steps end at the limit. Every criterion keeps its own ranges; the colours are shared.
 const CRITS = [{ thr: 24, limit: 3 }, { thr: 26, limit: 3 }, { thr: 28, limit: 1 }];
 const intensityEdges = (t) => [20, t, t + 1, t + 2, t + 3, t + 4, t + 5, t + 6];
@@ -321,6 +327,8 @@ const DEFAULTS = {
   annualColors: [...ANNUAL_SCALE.colors], annualEdges: [...ANNUAL_SCALE.edges],
 };
 const KEY = 'tcViewerSettings';
+// Colour steps a scale keeps at least / may have at most (Intensity: white below + green + one; Frequency: the two green steps + one)
+const MIN_STEPS = { max: 3, pct: 3, annual: 2 }, MAX_STEPS = 14;
 let settings = (() => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -330,16 +338,20 @@ let settings = (() => {
       if (Array.isArray(s.pctDetailEdges)) s.pctDetailEdges.unshift([...DEFAULTS.pctDetailEdges[0]]);
       s.crit = (s.crit ?? 0) + 1;
     }
-    const ok = s && CRITS[s.crit] && s.maxColors.length === DEFAULTS.maxColors.length && s.pctColors.length === DEFAULTS.pctColors.length &&
-      CRITS.every((c, i) => s.maxEdges[i]?.length === 8 && s.pctEdges[i]?.length === 6);
+    // any number of colour steps (added / removed in the Customization), as long as every criterion has one limit fewer than colours
+    const ok = s && CRITS[s.crit] && s.maxColors?.length >= MIN_STEPS.max && s.pctColors?.length >= MIN_STEPS.pct &&
+      CRITS.every((c, i) => s.maxEdges[i]?.length === s.maxColors.length - 1 && s.pctEdges[i]?.length === s.pctColors.length - 1);
     return ok ? s : structuredClone(DEFAULTS);
   } catch { return structuredClone(DEFAULTS); }
 })();
-if (settings.annualColors?.length !== DEFAULTS.annualColors.length || settings.annualEdges?.length !== DEFAULTS.annualEdges.length) {
+if (!(settings.annualColors?.length >= MIN_STEPS.annual) || settings.annualEdges?.length !== settings.annualColors.length - 1) {
   settings.annualColors = [...DEFAULTS.annualColors]; settings.annualEdges = [...DEFAULTS.annualEdges];   // (settings saved before this scale existed)
 }
 for (const k of ['pctDetailColors', 'pctDetailEdges']) {           // (settings saved before the Detailed scale existed)
-  if (!Array.isArray(settings[k]) || settings[k].length !== DEFAULTS[k].length || JSON.stringify(settings[k]).length < 10) settings[k] = structuredClone(DEFAULTS[k]);
+  if (!Array.isArray(settings[k]) || JSON.stringify(settings[k]).length < 10) settings[k] = structuredClone(DEFAULTS[k]);
+}
+if (!(settings.pctDetailColors.length >= MIN_STEPS.pct) || !CRITS.every((c, i) => settings.pctDetailEdges[i]?.length === settings.pctDetailColors.length - 1)) {
+  settings.pctDetailColors = [...DEFAULTS.pctDetailColors]; settings.pctDetailEdges = structuredClone(DEFAULTS.pctDetailEdges);
 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(settings));
 const crit = () => CRITS[settings.crit];
@@ -751,8 +763,32 @@ function buildCrit() {
   }));
 }
 
-/** One scale editor: a colour per step, and between the colours the limit where the next colour starts. */
-function scaleEditor(el, colors, edges, locked, step, onChange) {
+const mix = (a, b, t = 0.5) => '#' + [1, 3, 5].map((k) => Math.round(parseInt(a.substr(k, 2), 16) * (1 - t) + parseInt(b.substr(k, 2), 16) * t)
+  .toString(16).padStart(2, '0')).join('');
+const r2 = (v) => Math.round(v * 100) / 100;
+
+/** Add a colour step after colour i, or remove colour i, in `colors` and in every limit list that goes with it
+ *  (`edgeLists`: one per comfort criterion, they share the colours). Returns false when it is not allowed. */
+function changeSteps(colors, edgeLists, i, add, keep, minSteps) {
+  if (add) {
+    if (colors.length >= MAX_STEPS || i + 1 < keep) return false;
+    const last = i === colors.length - 1;
+    colors.splice(i + 1, 0, last ? mix(colors[i], '#000000', 0.3) : mix(colors[i], colors[i + 1]));
+    for (const e of edgeLists) {
+      if (i < e.length - 1) e.splice(i + 1, 0, r2((e[i] + e[i + 1]) / 2));   // the new colour takes the upper half of the next one's range
+      else e.push(r2(e[e.length - 1] + (e.length > 1 ? e[e.length - 1] - e[e.length - 2] : 1)));   // at the end: one more step of the same size
+    }
+  } else {
+    if (colors.length <= minSteps || i < keep) return false;
+    colors.splice(i, 1);
+    for (const e of edgeLists) e.splice(Math.min(i, e.length - 1), 1);   // its range goes to the next colour (the last: to the one before)
+  }
+  return true;
+}
+
+/** One scale editor: a colour per step, and between the colours the limit where the next colour starts.
+ *  Under each colour: + adds a colour step after it, × removes it (the first `keep` colours stay). */
+function scaleEditor(el, colors, edges, locked, step, onChange, steps) {
   el.style.setProperty('--n', colors.length);
   const cells = colors.map((c, i) => {
     const inp = document.createElement('input');
@@ -791,7 +827,22 @@ function scaleEditor(el, colors, edges, locked, step, onChange) {
     wrap.append(arrow('▲', 1), inp, arrow('▼', -1));
     return wrap;
   });
-  el.replaceChildren(...cells, ...edgeCells);
+  const stepCells = !steps ? [] : colors.map((_, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'add-del';
+    const btn = (text, add, title, ok) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = add ? 'add' : 'del'; b.textContent = text; b.title = title; b.disabled = !ok;
+      b.addEventListener('click', () => { if (changeSteps(colors, steps.edgeLists(), i, add, steps.keep, steps.min)) onChange(); });
+      return b;
+    };
+    wrap.append(
+      btn('+', true, i === colors.length - 1 ? 'Add a colour step at the end' : `Add a colour step between colours ${i + 1} and ${i + 2}`,
+        colors.length < MAX_STEPS && i + 1 >= steps.keep),
+      btn('×', false, `Remove colour ${i + 1}`, colors.length > steps.min && i >= steps.keep));
+    return wrap;
+  });
+  el.replaceChildren(...cells, ...edgeCells, ...stepCells);
 }
 
 function buildDetail() {
@@ -806,10 +857,15 @@ function buildDetail() {
 }
 
 function buildEditors() {
-  scaleEditor($('editMax'), settings.maxColors, settings.maxEdges[settings.crit], [], 1, refresh);
-  scaleEditor($('editPct'), settings.pctDetail ? settings.pctDetailColors : settings.pctColors,
-    (settings.pctDetail ? settings.pctDetailEdges : settings.pctEdges)[settings.crit], [0, 1], 1, refresh);
-  scaleEditor($('editAnnual'), settings.annualColors, settings.annualEdges, [], 1, refresh);
+  // the colours are shared by the comfort criteria, so a step added or removed changes the limits of every criterion
+  scaleEditor($('editMax'), settings.maxColors, settings.maxEdges[settings.crit], [], 1, refresh,
+    { keep: 1, min: MIN_STEPS.max, edgeLists: () => settings.maxEdges });           // (colour 1 = below the first limit, white)
+  const pd = settings.pctDetail;
+  scaleEditor($('editPct'), pd ? settings.pctDetailColors : settings.pctColors,
+    (pd ? settings.pctDetailEdges : settings.pctEdges)[settings.crit], [0, 1], 1, refresh,
+    { keep: 2, min: MIN_STEPS.pct, edgeLists: () => (pd ? settings.pctDetailEdges : settings.pctEdges) });   // (the two green steps end at the limit)
+  scaleEditor($('editAnnual'), settings.annualColors, settings.annualEdges, [], 1, refresh,
+    { keep: 0, min: MIN_STEPS.annual, edgeLists: () => [settings.annualEdges] });
 }
 $('stdAnnual').addEventListener('click', () => {
   settings.annualColors = [...DEFAULTS.annualColors]; settings.annualEdges = [...DEFAULTS.annualEdges];
@@ -817,6 +873,10 @@ $('stdAnnual').addEventListener('click', () => {
 });
 
 $('stdMax').addEventListener('click', () => {
+  if (settings.maxColors.length !== DEFAULTS.maxColors.length) {   // steps were added / removed: back to the default steps and colours
+    settings.maxColors = [...DEFAULTS.maxColors];
+    settings.maxEdges = settings.maxEdges.map((e, i) => [...DEFAULTS.maxEdges[i]]);
+  }
   settings.maxEdges[settings.crit] = [20, 26, 27, 28, 29, 30, 31, 32];
   refresh();
 });
@@ -824,7 +884,7 @@ $('fitMax').addEventListener('click', () => {                   // spread the In
   if (!current) return;
   const m = current.data.map.sensors.map((p) => p.max);
   const lo = Math.floor(Math.min(...m)), hi = Math.ceil(Math.max(...m));
-  const step = Math.max(0.5, Math.ceil(((hi - lo) / 6) * 2) / 2);
+  const step = Math.max(0.5, Math.ceil(((hi - lo) / Math.max(1, settings.maxEdges[settings.crit].length - 2)) * 2) / 2);
   // the first limit (below it = white) stays where it is, so the heatmap keeps its colours below the file's range
   settings.maxEdges[settings.crit] = settings.maxEdges[settings.crit].map((e, i) => (i === 0 ? Math.min(e, lo - step) : lo + (i - 1) * step));
   refresh();
