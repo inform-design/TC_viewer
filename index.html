@@ -108,6 +108,8 @@
   .blinds-row .opt-icon, .cmp-vars .opt-icon { height: clamp(40px, 3.4vw, 58px); max-height: none; }   /* same size on both tabs */
   .cmp-vars .opt-row { flex: none; gap: 10px; }
   .blinds-row .crit-group { flex: 1; }
+  .cmp-crit { gap: 2px; padding: 2px; }
+  .cmp-crit .opt { padding-left: 1px; padding-right: 1px; font-size: clamp(8.5px, .7vw, 10.5px); letter-spacing: -.2px; white-space: nowrap; }   /* three limits must fit side by side */
 
   /* Side by side comparisons: the tool's Comparison layout without the facade picture; the file is chosen where the
      tool has the limit, the limit and the numbers of the file are in the box below it */
@@ -305,16 +307,16 @@ const fmt = (v) => String(+v.toFixed(2));
 // ── Settings: comfort criterion + colour scales (kept in localStorage) ──────────────────────────────
 // Same presets as the tool's limits (sensor-map.js LIMITS): the Intensity steps start at the threshold, the green
 // Frequency steps end at the limit. Every criterion keeps its own ranges; the colours are shared.
-const CRITS = [{ thr: 26, limit: 3 }, { thr: 28, limit: 1 }];
+const CRITS = [{ thr: 24, limit: 3 }, { thr: 26, limit: 3 }, { thr: 28, limit: 1 }];
 const intensityEdges = (t) => [20, t, t + 1, t + 2, t + 3, t + 4, t + 5, t + 6];
 const DEFAULTS = {
-  crit: 0,
+  crit: 1,                                                       // 26 °C · 3 %
   maxColors: [...SCALES.max.colors], pctColors: [...SCALES.pct.colors],
-  maxEdges: [intensityEdges(26), intensityEdges(28)],
-  pctEdges: [[0, 3, 8, 12, 16, 20], [0, 1, 5, 10, 15, 20]],
+  maxEdges: [intensityEdges(24), intensityEdges(26), intensityEdges(28)],
+  pctEdges: [[0, 3, 8, 12, 16, 20], [0, 3, 8, 12, 16, 20], [0, 1, 5, 10, 15, 20]],
   // Detailed Frequency scale: 1 % steps above the limit, nothing finer after the last limit (above it = the last colour)
   pctDetailColors: ['#7fb06a', '#d9fbbd', '#e8d5b5', '#d0b79c', '#bca48d', '#a8927f', '#7d7167', '#2d2d2d'],
-  pctDetailEdges: [[0, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6]],
+  pctDetailEdges: [[0, 3, 4, 5, 6, 7, 8], [0, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6]],
   // Hourly annual maps: % of the days above the limit at that hour (one scale for both criteria)
   annualColors: [...ANNUAL_SCALE.colors], annualEdges: [...ANNUAL_SCALE.edges],
 };
@@ -322,8 +324,14 @@ const KEY = 'tcViewerSettings';
 let settings = (() => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.maxEdges) && s.maxEdges.length === 2) {   // saved before 24 °C existed (then 0 = 26, 1 = 28)
+      s.maxEdges.unshift([...DEFAULTS.maxEdges[0]]);
+      if (Array.isArray(s.pctEdges)) s.pctEdges.unshift([...DEFAULTS.pctEdges[0]]);
+      if (Array.isArray(s.pctDetailEdges)) s.pctDetailEdges.unshift([...DEFAULTS.pctDetailEdges[0]]);
+      s.crit = (s.crit ?? 0) + 1;
+    }
     const ok = s && CRITS[s.crit] && s.maxColors.length === DEFAULTS.maxColors.length && s.pctColors.length === DEFAULTS.pctColors.length &&
-      [0, 1].every((i) => s.maxEdges[i]?.length === 8 && s.pctEdges[i]?.length === 6);
+      CRITS.every((c, i) => s.maxEdges[i]?.length === 8 && s.pctEdges[i]?.length === 6);
     return ok ? s : structuredClone(DEFAULTS);
   } catch { return structuredClone(DEFAULTS); }
 })();
@@ -331,7 +339,7 @@ if (settings.annualColors?.length !== DEFAULTS.annualColors.length || settings.a
   settings.annualColors = [...DEFAULTS.annualColors]; settings.annualEdges = [...DEFAULTS.annualEdges];   // (settings saved before this scale existed)
 }
 for (const k of ['pctDetailColors', 'pctDetailEdges']) {           // (settings saved before the Detailed scale existed)
-  if (!Array.isArray(settings[k]) || JSON.stringify(settings[k]).length < 10) settings[k] = structuredClone(DEFAULTS[k]);
+  if (!Array.isArray(settings[k]) || settings[k].length !== DEFAULTS[k].length || JSON.stringify(settings[k]).length < 10) settings[k] = structuredClone(DEFAULTS[k]);
 }
 const save = () => localStorage.setItem(KEY, JSON.stringify(settings));
 const crit = () => CRITS[settings.crit];

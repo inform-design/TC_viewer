@@ -1580,3 +1580,8 @@ canvas.sensor-map { display: block; background: #f1f3f6; }
 .annual-view .hourly-col > .annual-maps { margin-left: 38px; }
 .annual-maps.seasonal { column-gap: 6px; }
 .annual-maps.seasonal .annual-map + .annual-map { padding-left: 6px; }
+
+/* Comparison: three limits (24 / 26 / 28 °C) must fit side by side */
+.cmp-limit-row { gap: clamp(4px, .4vw, 8px); }
+.cmp-limit-row .opt-group { gap: 2px; padding: 2px; }
+.cmp-limit-row .opt { padding-left: 1px; padding-right: 1px; font-size: clamp(8.5px, .7vw, 10.5px); letter-spacing: -.2px; white-space: nowrap; }

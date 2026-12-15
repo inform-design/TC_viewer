@@ -42,13 +42,14 @@ const PCT_STD = { ...SCALES.pct };                              // the usual Fre
 /** Limits the person can choose: temperature limit (°C) and the share of occupied hours allowed above it (%).
  *  pctEdges = upper limits of the Frequency colour steps; the 2nd edge is the allowed share (end of the green steps). */
 export const LIMITS = [
+  { temp: 24, pct: 3, label: '24°C, 3%', pctEdges: [0, 3, 8, 12, 16, 20] },
   { temp: 26, pct: 3, label: '26°C, 3%', pctEdges: [0, 3, 8, 12, 16, 20] },
   { temp: 28, pct: 1, label: '28°C, 1%', pctEdges: [0, 1, 5, 10, 15, 20] },
 ];
 export const LIMIT = { temp: 26, pct: 3 };       // the limit in use (read by the KPI colours, the heatmap and the legends)
 
-/** The limit preset of a temperature (26 or 28); anything else → the first one. */
-export const limitOf = (temp) => LIMITS.find((l) => l.temp === Number(temp)) || LIMITS[0];
+/** The limit preset of a temperature (24, 26 or 28); anything else → 26 °C, 3 % (the default). */
+export const limitOf = (temp) => LIMITS.find((l) => l.temp === Number(temp)) || LIMITS.find((l) => l.temp === 26);
 
 /** The two colour scales for one limit: the Intensity scale starts its one-colour-per-degree steps at the temperature
  *  limit, the Frequency scale ends its green steps at the allowed share. A new object each time, so two maps with
