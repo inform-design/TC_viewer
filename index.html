@@ -123,6 +123,12 @@
   .cmp-empty { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
     color: var(--text-faint); font-size: 15px; background: var(--panel-bg); border-radius: 8px; }
   .cmp-empty[hidden] { display: none; }
+
+  .files-note.saved-note { color: var(--text-faint); }
+  .clear-saved { align-self: flex-start; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit;
+    font-size: clamp(10px, .72vw, 12.5px); color: var(--color-accent-blue-dark, #2b5876); text-decoration: underline; }
+  .clear-saved:hover { color: #c8372d; }
+  .clear-saved[hidden] { display: none; }
 </style>
 <script>globalThis.TC = { thr: 26, limit: 3 };   // comfort criterion read by the tool's chart code (see PATCHES)</script>
 </head>
@@ -147,6 +153,8 @@
             <button type="button" class="save-btn add-btn" id="addBtn">+ Add files</button>
             <input type="file" id="fileInput" accept=".csv,.CSV" multiple hidden>
             <div class="files-note">Raw CSV: hour of year × grid point, with X / Y / Z rows on top. Click a file to show it.</div>
+            <div class="files-note saved-note" id="savedNote"></div>
+            <button type="button" class="clear-saved" id="clearSaved" hidden title="Remove every saved CSV from this browser">Clear saved files</button>
           </div>
           <div class="files-list" id="filesList"></div>
         </details>
@@ -666,6 +674,7 @@ function renderList() {
       x.addEventListener('click', (e) => {
         e.stopPropagation();
         files.splice(files.indexOf(f), 1);
+        forget(f.name);                                   // also from this browser's saved files
         if (f === current) { current = null; const next = files.find((g) => g.status === 'ok'); if (next) show(next); else showNothing(); }
         renderList();
       });
@@ -821,7 +830,7 @@ $('addBtn').addEventListener('click', () => $('fileInput').click());
 $('fileInput').addEventListener('change', async (e) => {
   const chosen = [...e.target.files];
   e.target.value = '';
-  for (const file of chosen) await load(file.name, () => file.text());
+  for (const file of chosen) { await load(file.name, () => file.text()); await keep(file); }
 });
 
 // ── Smooth open / close of the Files and Customization sections ────────────────────────────────────────
@@ -1118,7 +1127,70 @@ buildDetail();
 buildEditors();
 renderList();
 $('emptyHeat').textContent = 'Add a raw CSV file to see the heatmap.';
-// static site: no files at start, use + Add files
+// static site: the CSVs added before are kept in this browser (IndexedDB) and opened again
+const store = (() => {
+  const open = () => new Promise((ok, no) => {
+    const r = indexedDB.open('tc-viewer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'name' });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+  let db = null;
+  const tx = async (mode, fn) => {
+    db = db || await open();
+    return new Promise((ok, no) => {
+      const t = db.transaction('files', mode), req = fn(t.objectStore('files'));
+      t.oncomplete = () => ok(req && req.result);
+      t.onerror = t.onabort = () => no(t.error);
+    });
+  };
+  return {
+    all: async () => ((await tx('readonly', (s) => s.getAll())) || []).sort((a, b) => a.added - b.added),
+    put: (name, file) => tx('readwrite', (s) => s.put({ name, file, added: Date.now() })),
+    del: (name) => tx('readwrite', (s) => s.delete(name)),
+    clear: () => tx('readwrite', (s) => s.clear()),
+  };
+})();
+const savedNames = new Set();
+function showSaved(msg) {
+  const n = savedNames.size;
+  $('clearSaved').hidden = !n;
+  $('savedNote').textContent = msg || (n ? `${n} file${n === 1 ? '' : 's'} saved in this browser, opened again on your next visit. ` +
+    'They stay on this computer only.' : 'Files you add are saved in this browser (never uploaded) until you remove them.');
+}
+async function keep(file) {                                    // after a file is read: save it if it could be read
+  const f = files.find((g) => g.name === file.name);
+  if (!f || f.status !== 'ok') return;
+  try { await store.put(file.name, file); savedNames.add(file.name); showSaved(); }
+  catch (err) { showSaved(`Not saved in this browser (${err && err.name === 'QuotaExceededError' ? 'not enough storage space' : 'storage not available'}). It is still shown until you leave the page.`); }
+}
+async function forget(name) {
+  if (!savedNames.delete(name)) return;
+  try { await store.del(name); } catch (err) { /* nothing to do */ }
+  showSaved();
+}
+$('clearSaved').addEventListener('click', async () => {
+  if (!confirm('Remove all saved files from this browser and from the list?')) return;
+  try { await store.clear(); } catch (err) { /* nothing to do */ }
+  for (const name of savedNames) {
+    const f = files.find((g) => g.name === name);
+    if (f) files.splice(files.indexOf(f), 1);
+    if (f && f === current) current = null;
+  }
+  savedNames.clear();
+  const next = current || files.find((g) => g.status === 'ok');
+  if (next) show(next); else { showNothing(); renderList(); }
+  showSaved();
+});
+showSaved();
+try {
+  const saved = await store.all();
+  for (const rec of saved) savedNames.add(rec.name);
+  showSaved();
+  for (const rec of saved) await load(rec.name, () => rec.file.text());
+} catch (err) {
+  showSaved('Saved files are not available in this browser (private window or storage turned off). Files you add are shown until you leave the page.');
+}
 </script>
 </body>
 </html>
