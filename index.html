@@ -64,12 +64,20 @@
   .scale-edit .edge input::-webkit-inner-spin-button, .scale-edit .edge input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .scale-edit .edge input[readonly] { background: var(--seg-track-bg); color: var(--text-faint); }
   .scale-edit .edge input.bad { border-color: #c8372d; background: #fdecea; }
-  .scale-edit .add-del { display: flex; justify-content: center; gap: 1px; }
-  .scale-edit .add-del button { flex: 1 1 0; min-width: 0; max-width: 16px; height: 14px; padding: 0; border: 1px solid transparent; border-radius: 3px;
-    background: transparent; cursor: pointer; font-size: 11px; line-height: 1; color: var(--text-faint); }
-  .scale-edit .add-del button:hover:not(:disabled) { border-color: #8a94a0; background: #e6eef6; color: #223043; }
-  .scale-edit .add-del button.del:hover:not(:disabled) { background: #fdecea; color: #c8372d; border-color: #c8372d; }
-  .scale-edit .add-del button:disabled { visibility: hidden; }
+  .scale-edit .swatch { position: relative; height: 20px; }
+  .scale-edit .swatch input[type=color] { display: block; }
+  .scale-edit .swatch .del { position: absolute; top: -8px; left: 50%; margin-left: -7px; z-index: 3; width: 14px; height: 14px; padding: 0; border: 0;
+    border-radius: 50%; background: #c8372d; color: #fff; font-size: 11px; font-weight: 700; line-height: 14px; text-align: center;
+    cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; box-shadow: 0 0 0 1.5px #fff; }
+  .scale-edit .swatch:hover .del { opacity: 1; pointer-events: auto; }
+  .scale-edit .swatch .del:hover { transform: scale(1.15); background: #a52a21; }
+  .scale-edit .swatch:has(.ins:hover) .del { opacity: 0; pointer-events: none; }   /* on the line: only the line */
+  /* the gap after a colour: an invisible strip that shows a glowing line on hover; clicking it adds a colour step there */
+  .scale-edit .swatch .ins { position: absolute; top: -3px; bottom: -3px; right: -5px; width: 8px; z-index: 2; padding: 0; border: 0;
+    background: transparent; cursor: copy; }
+  .scale-edit .swatch .ins::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%);
+    border-radius: 2px; background: #2f8fd8; opacity: 0; transition: opacity .12s, box-shadow .12s; }
+  .scale-edit .swatch .ins:hover::after { opacity: 1; box-shadow: 0 0 4px 2px rgba(47, 143, 216, .75), 0 0 10px 3px rgba(47, 143, 216, .45); }
   .c-buttons { display: flex; gap: 6px; margin-top: 6px; }
   .c-btn { cursor: pointer; font: inherit; font-size: clamp(9px, .68vw, 12px); font-weight: 700; padding: 3px 10px; border-radius: 9px;
     border: 1px solid var(--color-accent-blue-dark); background: #fff; color: var(--color-accent-blue-dark); }
@@ -787,14 +795,34 @@ function changeSteps(colors, edgeLists, i, add, keep, minSteps) {
 }
 
 /** One scale editor: a colour per step, and between the colours the limit where the next colour starts.
- *  Under each colour: + adds a colour step after it, × removes it (the first `keep` colours stay). */
+ *  With `steps`: hovering a colour shows a red × that removes it (the first `keep` colours stay), and hovering the gap
+ *  after a colour shows a line that adds a colour step there. */
 function scaleEditor(el, colors, edges, locked, step, onChange, steps) {
   el.style.setProperty('--n', colors.length);
   const cells = colors.map((c, i) => {
     const inp = document.createElement('input');
     inp.type = 'color'; inp.value = c; inp.title = `Colour ${i + 1}`;
     inp.addEventListener('change', () => { colors[i] = inp.value; onChange(); });
-    return inp;
+    if (!steps) return inp;
+    // hover controls: a red × on the colour removes it; a line between two colours (and after the last) adds a step there
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.append(inp);
+    const act = (add) => { if (changeSteps(colors, steps.edgeLists(), i, add, steps.keep, steps.min)) onChange(); };
+    if (colors.length > steps.min && i >= steps.keep) {
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'del'; del.textContent = '×'; del.title = `Remove colour ${i + 1}`;
+      del.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); act(false); });
+      sw.append(del);
+    }
+    if (colors.length < MAX_STEPS && i + 1 >= steps.keep) {
+      const ins = document.createElement('button');
+      ins.type = 'button'; ins.className = 'ins';
+      ins.title = i === colors.length - 1 ? 'Add a colour step at the end' : `Add a colour step between colours ${i + 1} and ${i + 2}`;
+      ins.addEventListener('click', (e) => { e.preventDefault(); act(true); });
+      sw.append(ins);
+    }
+    return sw;
   });
   // Changing a limit moves every limit to its right by the same amount (their spacing stays); it must stay above
   // the limit to its left. ▲ / ▼ step by `step`.
@@ -827,22 +855,7 @@ function scaleEditor(el, colors, edges, locked, step, onChange, steps) {
     wrap.append(arrow('▲', 1), inp, arrow('▼', -1));
     return wrap;
   });
-  const stepCells = !steps ? [] : colors.map((_, i) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'add-del';
-    const btn = (text, add, title, ok) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = add ? 'add' : 'del'; b.textContent = text; b.title = title; b.disabled = !ok;
-      b.addEventListener('click', () => { if (changeSteps(colors, steps.edgeLists(), i, add, steps.keep, steps.min)) onChange(); });
-      return b;
-    };
-    wrap.append(
-      btn('+', true, i === colors.length - 1 ? 'Add a colour step at the end' : `Add a colour step between colours ${i + 1} and ${i + 2}`,
-        colors.length < MAX_STEPS && i + 1 >= steps.keep),
-      btn('×', false, `Remove colour ${i + 1}`, colors.length > steps.min && i >= steps.keep));
-    return wrap;
-  });
-  el.replaceChildren(...cells, ...edgeCells, ...stepCells);
+  el.replaceChildren(...cells, ...edgeCells);
 }
 
 function buildDetail() {
